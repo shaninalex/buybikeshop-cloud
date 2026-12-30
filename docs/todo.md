@@ -45,7 +45,7 @@ Detailed technical design: **[plans/orders.md](./plans/orders.md)** · Full road
 ### 1.1 Catalog API
 - [ ] Add `VariantListByIDs` query and SQL query joining products in `applications/catalog`
 - [ ] Implement `GET /api/v1/variants?ids=1,2,3` (deduplication, validation, max 100 IDs, omit unknown IDs)
-- [ ] Update `applications/catalog/docs/openapi.yaml` and regenerate `docs/index.html` (`make catalog_docs`)
+- [ ] Update `applications/catalog/docs/openapi.yaml`
 - [ ] Add tests for the new endpoint
 
 ### 1.2 Storefront Cart

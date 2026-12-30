@@ -1,7 +1,7 @@
 # Catalog
 
-API reference: open [`docs/index.html`](docs/index.html) in a browser (source: [`docs/openapi.yaml`](docs/openapi.yaml);
-after editing it run `make catalog_docs` to refresh the page).
+API reference: run `make catalog_docs` and open <http://localhost:8090>. The page renders
+[`docs/openapi.yaml`](docs/openapi.yaml); after editing the spec just reload it.
 
 ## Docker
 

@@ -24,4 +24,4 @@ How would a real business start?
 - **[Roadmap](./docs/roadmap.md)** — full evolution path of BuyBikeShop from catalog and orders to employee permissions, security, load testing, and cloud deployment.
 - **[Orders Implementation Plan](./docs/plans/orders.md)** — detailed technical plan for the current stage (cart, orders service, payments, outbox/RabbitMQ, notifications, distributed tracing, and observability).
 - **[Current Stage TODO](./docs/todo.md)** — actionable task checklist and open decisions for the Orders stage.
-- **[Catalog OpenAPI](./applications/catalog/docs/openapi.yaml)** — Catalog API specification (rendered HTML: `applications/catalog/docs/index.html`).
+- **[Catalog OpenAPI](./applications/catalog/docs/openapi.yaml)** — Catalog API specification (rendered HTML: `make catalog_docs`, then <http://localhost:8090>).

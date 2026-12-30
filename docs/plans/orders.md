@@ -180,7 +180,7 @@ Both the storefront cart and the `orders` service need live prices, SKUs, and pr
     }
   ]
   ```
-- **Implementation in `applications/catalog`:** add `VariantListByIDs` query in `modules/catalog/contract`, handler + SQL in `internal/`, HTTP handler in `adapters/api/handler/variant/`, update `docs/openapi.yaml` + run `make catalog_docs`, add tests.
+- **Implementation in `applications/catalog`:** add `VariantListByIDs` query in `modules/catalog/contract`, handler + SQL in `internal/`, HTTP handler in `adapters/api/handler/variant/`, update `docs/openapi.yaml`, add tests.
 
 #### 1.2 Storefront `cart` Module + Redis
 

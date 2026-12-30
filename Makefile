@@ -63,14 +63,11 @@ catalog_run:
 catalog_test:
 	go test ./applications/catalog/...
 
-CATALOG_DOCS := $(PROJECT_ROOT)/applications/catalog/docs
+CATALOG_DOCS_PORT ?= 8090
 catalog_docs:
-	awk -v spec="$(CATALOG_DOCS)/openapi.yaml" \
-		'/^# END SPEC$$/ { skip = 0 } \
-		 !skip { print } \
-		 /^# BEGIN SPEC$$/ { while ((getline line < spec) > 0) print line; skip = 1 }' \
-		"$(CATALOG_DOCS)/index.html" > "$(CATALOG_DOCS)/index.html.tmp"
-	mv "$(CATALOG_DOCS)/index.html.tmp" "$(CATALOG_DOCS)/index.html"
+	@echo "Catalog API docs: http://localhost:$(CATALOG_DOCS_PORT)"
+	python3 -m http.server $(CATALOG_DOCS_PORT) --bind 127.0.0.1 \
+		--directory $(PROJECT_ROOT)/applications/catalog/docs
 
 catalog_image:
 	docker build \

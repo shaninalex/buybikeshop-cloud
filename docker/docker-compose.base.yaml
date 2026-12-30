@@ -1,0 +1,42 @@
+name: buybikeshop
+
+volumes:
+  postgres_data:
+  redis_data:
+
+services:
+  postgres:
+    image: postgres:19
+    restart: always
+    environment:
+      - POSTGRES_USER=bbs_root
+      - POSTGRES_PASSWORD=bbs_root_password
+      - POSTGRES_DB=bbs_main_db
+    ports:
+      - 5432:5432
+    volumes:
+      - postgres_data:/var/lib/postgresql
+      - ../resources/db/bootstrap:/docker-entrypoint-initdb.d:ro
+
+  redis:
+    image: redis:7.4.0
+    ports:
+      - 6379:6379
+    volumes:
+      - redis_data:/data
+
+  rabbitmq:
+    image: rabbitmq:4.3.5
+    ports:
+      - 5672:5672
+      - 15672:15672
+
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: always
+    ports:
+      - 1025:1025
+      - 8025:8025
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1

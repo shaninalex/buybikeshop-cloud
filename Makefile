@@ -1,0 +1,118 @@
+PROJECT_ROOT := $(shell pwd)
+
+DB_URL ?= postgres://bbs_root:bbs_root_password@localhost:5432/bbs_main_db?sslmode=disable
+CATALOG_DB_URL ?= postgres://user_catalog:catalog-user-password@localhost:5432/bbs_main_db?sslmode=disable
+PRODUCTS_API_URL ?= http://localhost:8081/api/v1
+REDIS_URL ?= redis://localhost:6379/0
+VERSION ?= dev
+
+migrate_create:
+	@test -n "$(NAME)" || (echo "Usage: make migrate_create NAME=<name>"; exit 1)
+	migrate create \
+		-ext sql \
+		-dir $(PROJECT_ROOT)/resources/migrations \
+		-format "20060102150405" \
+		"$(NAME)"
+
+migrate_up:
+	migrate \
+		-path $(PROJECT_ROOT)/resources/migrations \
+		-database "$(DB_URL)" \
+		-verbose up
+
+infra_start:
+	docker compose \
+		-f docker/docker-compose.base.yaml \
+		-f docker/docker-compose.observability.yaml \
+		-f docker/docker-compose.services.yaml \
+		up -d --build
+
+infra_clear:
+	docker compose \
+		-f docker/docker-compose.base.yaml \
+		-f docker/docker-compose.observability.yaml \
+		-f docker/docker-compose.services.yaml \
+		down -v
+
+infra_stop:
+	docker compose \
+		-f docker/docker-compose.base.yaml \
+		-f docker/docker-compose.observability.yaml \
+		-f docker/docker-compose.services.yaml \
+		stop
+
+# ---------- go ----------
+
+test:
+	go test ./...
+
+lint:
+	go vet ./...
+
+templ_generate:
+	go tool templ generate -path $(PROJECT_ROOT)/applications/storefront
+
+# ---------- catalog ----------
+
+catalog_run:
+	DATABASE_URL="$(CATALOG_DB_URL)"\
+	HTTP_ADDR=:8081\
+	ADMIN_ADDR=:9091\
+		go run ./applications/catalog/app serve
+
+catalog_test:
+	go test ./applications/catalog/...
+
+CATALOG_DOCS := $(PROJECT_ROOT)/applications/catalog/docs
+catalog_docs:
+	awk -v spec="$(CATALOG_DOCS)/openapi.yaml" \
+		'/^# END SPEC$$/ { skip = 0 } \
+		 !skip { print } \
+		 /^# BEGIN SPEC$$/ { while ((getline line < spec) > 0) print line; skip = 1 }' \
+		"$(CATALOG_DOCS)/index.html" > "$(CATALOG_DOCS)/index.html.tmp"
+	mv "$(CATALOG_DOCS)/index.html.tmp" "$(CATALOG_DOCS)/index.html"
+
+catalog_image:
+	docker build \
+		-f applications/catalog/Dockerfile \
+		--build-arg VERSION=$(VERSION) \
+		-t shanart/catalog:$(VERSION) \
+		.
+
+# ---------- storefront ----------
+#http://localhost:8081/api/v1
+storefront_run:
+	PRODUCTS_API_URL="$(PRODUCTS_API_URL)" \
+	REDIS_URL="$(REDIS_URL)" \
+	ADMIN_ADDR=:9092\
+		go run ./applications/storefront/app serve
+
+storefront_test:
+	go test ./applications/storefront/...
+
+storefront_image:
+	docker build \
+		-f applications/storefront/Dockerfile \
+		--build-arg VERSION=$(VERSION) \
+		-t shanart/storefront:$(VERSION) \
+		.
+
+# ---------- k8s ----------
+
+K8S_NS ?= buybikeshop
+
+k8s_apply:
+	kubectl -n $(K8S_NS) delete job catalog-migrate --ignore-not-found
+	kubectl kustomize --load-restrictor LoadRestrictionsNone k8s | kubectl apply -f -
+
+k8s_delete:
+	kubectl kustomize --load-restrictor LoadRestrictionsNone k8s | kubectl delete --ignore-not-found -f -
+
+k8s_storefront:
+	kubectl -n $(K8S_NS) port-forward svc/storefront 8080:8080
+
+.PHONY: migrate_create migrate_up infra_start infra_clear infra_stop \
+	test lint templ_generate \
+	catalog_run catalog_test catalog_docs catalog_image \
+	storefront_run storefront_test storefront_image \
+	k8s_apply k8s_delete k8s_storefront

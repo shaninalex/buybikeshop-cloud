@@ -1,0 +1,32 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: buybikeshop
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: buybikeshop
+
+resources:
+  - namespace.yaml
+  - postgres.yaml
+  - catalog-migrate-job.yaml
+  - catalog-deployment.yaml
+  - storefront-deployment.yaml
+
+# Built with --load-restrictor LoadRestrictionsNone to read SQL from ../resources.
+# Stable names: the migrate Job's pod template is immutable.
+generatorOptions:
+  disableNameSuffixHash: true
+
+configMapGenerator:
+  - name: postgres-initdb
+    files:
+      - ../resources/db/bootstrap/catalog.sql
+      - ../resources/db/bootstrap/orders.sql
+  - name: catalog-migrations
+    files:
+      - ../resources/migrations/20261001213415_init.up.sql
+      - ../resources/migrations/20261001213415_init.down.sql
+      - ../resources/migrations/20261223095728_orders_init.up.sql
+      - ../resources/migrations/20261223095728_orders_init.down.sql

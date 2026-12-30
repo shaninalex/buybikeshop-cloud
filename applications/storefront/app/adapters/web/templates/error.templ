@@ -1,0 +1,13 @@
+package templates
+
+import "strconv"
+
+templ ErrorPage(status int, message string) {
+	@Layout("Error") {
+		<div class="text-center py-5">
+			<h1 class="text-5xl fw-bold">{ strconv.Itoa(status) }</h1>
+			<p class="text-lg fg-2 mb-4">{ message }</p>
+			<a href="/" class="btn-solid theme-primary">Back to catalog</a>
+		</div>
+	}
+}

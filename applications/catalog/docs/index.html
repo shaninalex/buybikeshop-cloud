@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Catalog API</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.17.14/swagger-ui.css">
+  <style>body { margin: 0; background: #fff; }</style>
+</head>
+<body>
+<div id="swagger-ui"></div>
+
+<!--
+  The spec is embedded, so this page works when opened straight from disk (file://).
+  Do not edit it here: edit openapi.yaml and run `make catalog_docs`.
+-->
+<script type="text/yaml" id="spec">
+# BEGIN SPEC
+openapi: 3.1.0
+info:
+  title: BuyBikeShop Catalog API
+  version: 1.0.0
+  description: |
+    Read-only catalog service: products with variants, categories and brands.
+
+    Writing and modifying the catalog belongs to the `office` service (not implemented yet).
+
+    Errors are returned as `{"error": "..."}`. Messages of `400` and `404` are meant for the client;
+    details of `500` are only logged, never returned.
+servers:
+  - url: http://localhost:8081/api/v1
+    description: local (`make catalog_run`)
+
+tags:
+  - name: products
+  - name: categories
+  - name: brands
+
+paths:
+  /products:
+    get:
+      tags: [products]
+      operationId: listProducts
+      summary: Paginated product list with variants
+      parameters:
+        - name: limit
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 100, default: 20}
+        - name: offset
+          in: query
+          schema: {type: integer, minimum: 0, default: 0}
+        - name: category_id
+          in: query
+          description: Category and all its nested categories.
+          schema: {type: integer, format: int64, minimum: 1}
+        - name: brand_id
+          in: query
+          schema: {type: integer, format: int64, minimum: 1}
+        - name: q
+          in: query
+          description: Case-insensitive search by product title.
+          schema: {type: string, maxLength: 100}
+      responses:
+        '200':
+          description: Page of products
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProductPage'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '500': {$ref: '#/components/responses/InternalError'}
+
+  /products/{id}:
+    get:
+      tags: [products]
+      operationId: getProduct
+      summary: Product with brand, category and variants
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: integer, format: int64, minimum: 1}
+      responses:
+        '200':
+          description: Product
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Product'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/InternalError'}
+
+  /categories:
+    get:
+      tags: [categories]
+      operationId: listCategories
+      summary: All categories with their parent
+      responses:
+        '200':
+          description: Categories
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/CategoryListItem'}
+        '500': {$ref: '#/components/responses/InternalError'}
+
+  /brands:
+    get:
+      tags: [brands]
+      operationId: listBrands
+      summary: All brands
+      responses:
+        '200':
+          description: Brands
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Brand'}
+        '500': {$ref: '#/components/responses/InternalError'}
+
+components:
+  schemas:
+    Brand:
+      type: object
+      required: [id, title]
+      properties:
+        id: {type: integer, format: int64, example: 1}
+        title: {type: string, example: Cube}
+
+    Category:
+      type: object
+      description: Category as embedded in a product.
+      required: [id, title]
+      properties:
+        id: {type: integer, format: int64, example: 7}
+        title: {type: string, example: City}
+        parent_id:
+          type: integer
+          format: int64
+          description: Omitted for top-level categories.
+          example: 1
+
+    CategoryListItem:
+      type: object
+      required: [id, title]
+      properties:
+        id: {type: integer, format: int64, example: 7}
+        title: {type: string, example: City}
+        parent_id:
+          type: integer
+          format: int64
+          description: Omitted for top-level categories.
+          example: 1
+        parent_title:
+          type: string
+          description: Omitted for top-level categories.
+          example: Bikes
+
+    Price:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount:
+          type: string
+          pattern: '^-?\d+\.\d{2}$'
+          description: Decimal string, so clients do not lose precision on floats.
+          example: '1299.00'
+        currency:
+          type: string
+          description: ISO 4217 code.
+          minLength: 3
+          maxLength: 3
+          example: EUR
+
+    Variant:
+      type: object
+      required: [id, title, price]
+      properties:
+        id: {type: integer, format: int64, example: 1}
+        title: {type: string, example: 'Size M, Grey'}
+        price: {$ref: '#/components/schemas/Price'}
+        sku:
+          type: string
+          description: Omitted when empty.
+          example: CUBE-HYDR-M-GR
+        barcode:
+          type: string
+          description: Omitted when empty.
+          example: '4054624512345'
+        created_at:
+          type: string
+          format: date-time
+          description: Omitted when unknown.
+        updated_at:
+          type: string
+          format: date-time
+          description: Omitted until the variant is modified.
+
+    Product:
+      type: object
+      required: [id, title, short_description, description, brand, category, variants]
+      properties:
+        id: {type: integer, format: int64, example: 1}
+        title: {type: string, example: Cube Hyde Race}
+        short_description: {type: string, example: Urban fitness bike}
+        description: {type: string}
+        brand: {$ref: '#/components/schemas/Brand'}
+        category: {$ref: '#/components/schemas/Category'}
+        variants:
+          type: array
+          items: {$ref: '#/components/schemas/Variant'}
+        created_at:
+          type: string
+          format: date-time
+          description: Omitted when unknown.
+          example: '2026-11-25T07:37:36.162831Z'
+        updated_at:
+          type: string
+          format: date-time
+          description: Omitted until the product is modified.
+
+    ProductPage:
+      type: object
+      required: [items, total, limit, offset]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/Product'}
+        total:
+          type: integer
+          description: Number of products matching the filters, ignoring limit/offset.
+          example: 50
+        limit: {type: integer, example: 20}
+        offset: {type: integer, example: 0}
+
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: {type: string}
+
+  responses:
+    BadRequest:
+      description: Invalid request (bad query/path parameter or out-of-range value)
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {error: limit must be between 1 and 100}
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    InternalError:
+      description: Internal error, details are only logged
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {error: Internal Server Error}
+# END SPEC
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.17.14/swagger-ui-bundle.js"></script>
+<script>
+  window.ui = SwaggerUIBundle({
+    spec: jsyaml.load(document.getElementById('spec').textContent),
+    dom_id: '#swagger-ui',
+    deepLinking: true,
+  });
+</script>
+</body>
+</html>

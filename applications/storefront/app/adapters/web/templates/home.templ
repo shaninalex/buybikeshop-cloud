@@ -1,0 +1,142 @@
+package templates
+
+import (
+	"buybikeshop/applications/storefront/app/adapters/web/dto"
+	"strconv"
+)
+
+templ HomePage(page dto.CatalogPage) {
+	@Layout("Catalog") {
+		<div class="row g-4">
+			<aside class="md:col-3">
+				@categoryFilter(page)
+				@brandFilter(page)
+			</aside>
+			<section class="md:col-9">
+				@searchForm(page.Filter)
+				<div class="d-flex justify-content-between align-items-center mb-3">
+					<span class="fg-3">{ strconv.Itoa(page.Total) } products</span>
+					if !page.Filter.IsEmpty() {
+						<a href="/" class="btn-text theme-secondary btn-sm">Clear filters</a>
+					}
+				</div>
+				if len(page.Products) == 0 {
+					<div class="alert theme-info">No products found.</div>
+				} else {
+					<div class="row g-4">
+						for _, product := range page.Products {
+							<div class="md:col-6 lg:col-4">
+								@productCard(product)
+							</div>
+						}
+					</div>
+				}
+				@pagination(page.Pagination)
+			</section>
+		</div>
+	}
+}
+
+templ searchForm(filter dto.CatalogFilter) {
+	<form method="get" action="/" class="mb-3">
+		if filter.CategoryID > 0 {
+			<input type="hidden" name="category_id" value={ strconv.FormatInt(filter.CategoryID, 10) }/>
+		}
+		if filter.BrandID > 0 {
+			<input type="hidden" name="brand_id" value={ strconv.FormatInt(filter.BrandID, 10) }/>
+		}
+		<div class="input-group">
+			<input type="search" name="q" value={ filter.Search } class="form-control" placeholder="Search products" aria-label="Search products"/>
+			<button type="submit" class="btn-solid theme-primary">Search</button>
+		</div>
+	</form>
+}
+
+templ categoryFilter(page dto.CatalogPage) {
+	<div class="card mb-4">
+		<div class="card-header fw-semibold">Categories</div>
+		<div class="list-group list-group-flush">
+			<a
+				href={ page.Filter.WithCategory(0).URL() }
+				class={ "list-group-item", "list-group-item-action", templ.KV("active", page.Filter.CategoryID == 0) }
+			>All categories</a>
+			for _, c := range page.Categories {
+				<a
+					href={ page.Filter.WithCategory(c.ID).URL() }
+					class={ "list-group-item", "list-group-item-action", templ.KV("ps-4", c.Depth > 0), templ.KV("active", page.Filter.CategoryID == c.ID) }
+				>{ c.Title }</a>
+			}
+		</div>
+	</div>
+}
+
+templ brandFilter(page dto.CatalogPage) {
+	<div class="card mb-4">
+		<div class="card-header fw-semibold">Brands</div>
+		<div class="list-group list-group-flush">
+			<a
+				href={ page.Filter.WithBrand(0).URL() }
+				class={ "list-group-item", "list-group-item-action", templ.KV("active", page.Filter.BrandID == 0) }
+			>All brands</a>
+			for _, b := range page.Brands {
+				<a
+					href={ page.Filter.WithBrand(b.ID).URL() }
+					class={ "list-group-item", "list-group-item-action", templ.KV("active", page.Filter.BrandID == b.ID) }
+				>{ b.Title }</a>
+			}
+		</div>
+	</div>
+}
+
+templ productCard(p dto.ProductDTO) {
+	<div class="card h-100">
+		<img src={ p.Image } class="card-img-top ratio-4x3 object-fit-cover" alt={ p.Title }/>
+		<div class="card-body d-flex flex-column">
+			<div class="text-sm fg-3 mb-1">{ p.Brand.Title } · { p.Category.Title }</div>
+			<a href={ p.URL() } class="fw-semibold stretched-link text-decoration-none mb-2">{ p.Title }</a>
+			<p class="text-sm fg-2 mb-2">{ p.ShortDescription }</p>
+			if variant, ok := p.CheapestVariant(); ok {
+				<div class="mt-auto fw-bold">
+					if len(p.Variants) > 1 {
+						from { variant.Price.String() }
+					} else {
+						{ variant.Price.String() }
+					}
+				</div>
+				<form method="post" action="/cart/items" class="mt-3 position-relative z-2">
+					<input type="hidden" name="variant_id" value={ strconv.FormatInt(variant.ID, 10) }/>
+					<input type="hidden" name="quantity" value="1"/>
+					<button
+						type="submit"
+						class="btn-solid theme-primary btn-sm w-100"
+						aria-label={ "Add to cart: " + p.Title }
+					>Add to cart</button>
+				</form>
+			}
+		</div>
+	</div>
+}
+
+templ pagination(p dto.Pagination) {
+	if len(p.Pages) > 0 {
+		<nav class="mt-4" aria-label="Pages">
+			<ul class="pagination">
+				@pageLink("Previous", p.PrevURL, false)
+				for _, link := range p.Pages {
+					@pageLink(strconv.Itoa(link.Number), link.URL, link.Active)
+				}
+				@pageLink("Next", p.NextURL, false)
+			</ul>
+		</nav>
+	}
+}
+
+templ pageLink(label, url string, active bool) {
+	<li class={ "page-item", templ.KV("active", active), templ.KV("disabled", url == "") }>
+		if url == "" || active {
+			<span class="page-link">{ label }</span>
+		} else {
+			<a class="page-link" href={ url }>{ label }</a>
+		}
+	</li>
+}

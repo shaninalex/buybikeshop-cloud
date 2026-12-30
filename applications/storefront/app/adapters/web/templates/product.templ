@@ -1,0 +1,64 @@
+package templates
+
+import "buybikeshop/applications/storefront/app/adapters/web/dto"
+
+templ ProductPage(p dto.ProductDTO) {
+	@Layout(p.Title) {
+		<nav aria-label="breadcrumb" class="mb-4">
+			<ol class="breadcrumb">
+				<li class="breadcrumb-item"><a class="breadcrumb-link" href="/">Catalog</a></li>
+				<li class="breadcrumb-divider"></li>
+				<li class="breadcrumb-item">
+					<a class="breadcrumb-link" href={ dto.CatalogFilter{}.WithCategory(p.Category.ID).URL() }>{ p.Category.Title }</a>
+				</li>
+				<li class="breadcrumb-divider"></li>
+				<li class="breadcrumb-item"><span class="breadcrumb-link active" aria-current="page">{ p.Title }</span></li>
+			</ol>
+		</nav>
+		<div class="row g-4">
+			<div class="md:col-6">
+				<img src={ p.Image } class="w-100 rounded-3 border ratio-4x3 object-fit-cover" alt={ p.Title }/>
+			</div>
+			<div class="md:col-6">
+				<a href={ dto.CatalogFilter{}.WithBrand(p.Brand.ID).URL() } class="text-decoration-none fg-3">{ p.Brand.Title }</a>
+				<h1 class="text-3xl fw-bold mt-1 mb-3">{ p.Title }</h1>
+				if price, ok := p.MinPrice(); ok {
+					<div class="text-2xl fw-semibold mb-3">
+						if len(p.Variants) > 1 {
+							from { price.String() }
+						} else {
+							{ price.String() }
+						}
+					</div>
+				}
+				<p class="text-lg fg-2">{ p.ShortDescription }</p>
+				if len(p.Variants) > 0 {
+					<table class="table table-sm mt-4">
+						<thead>
+							<tr>
+								<th>Variant</th>
+								<th>SKU</th>
+								<th class="text-end">Price</th>
+							</tr>
+						</thead>
+						<tbody>
+							for _, v := range p.Variants {
+								<tr>
+									<td>{ v.Title }</td>
+									<td class="fg-3">{ v.SKU }</td>
+									<td class="text-end text-nowrap">{ v.Price.String() }</td>
+								</tr>
+							}
+						</tbody>
+					</table>
+				}
+			</div>
+		</div>
+		if p.Description != "" {
+			<section class="mt-5">
+				<h2 class="text-xl fw-semibold mb-3">Description</h2>
+				<p>{ p.Description }</p>
+			</section>
+		}
+	}
+}

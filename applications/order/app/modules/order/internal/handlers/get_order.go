@@ -21,16 +21,17 @@ func NewGetOrder(orders domain.OrderRepo) *GetOrder {
 }
 
 func (h *GetOrder) Handle(ctx context.Context, q contract.GetOrder) (contract.OrderView, error) {
-	notFound := errs.NotFound("ORD06", "order not found")
 	if !publicToken.MatchString(q.PublicToken) {
-		return contract.OrderView{}, notFound
+		return contract.OrderView{}, errOrderNotFound()
 	}
 	order, err := h.orders.FindByPublicToken(ctx, q.PublicToken)
 	if errors.Is(err, domain.ErrOrderNotFound) {
-		return contract.OrderView{}, notFound
+		return contract.OrderView{}, errOrderNotFound()
 	}
 	if err != nil {
 		return contract.OrderView{}, err
 	}
 	return toOrderView(order), nil
 }
+
+func errOrderNotFound() error { return errs.NotFound("ORD06", "order not found") }

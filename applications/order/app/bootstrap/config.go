@@ -1,6 +1,7 @@
 package bootstrap
 
 import (
+	"buybikeshop/applications/order/app/modules/order"
 	"buybikeshop/libs/go/database"
 	"buybikeshop/libs/go/httpx"
 	"buybikeshop/libs/go/secure"
@@ -26,6 +27,7 @@ type Config struct {
 
 	CatalogAPI     RemoteAPIConfig
 	OrderExpiryTTL time.Duration
+	Stripe         order.StripeConfig
 }
 
 type RemoteAPIConfig struct {
@@ -41,6 +43,7 @@ const (
 	envDatabaseMaxConns  = "DATABASE_MAX_CONNS"
 	envCatalogAPIURL     = "CATALOG_API_URL"
 	envCatalogAPITimeout = "CATALOG_API_TIMEOUT"
+	envStorefrontURL     = "STOREFRONT_URL"
 	envOrderExpiryTTL    = "ORDER_EXPIRY_TTL"
 	// Standard OpenTelemetry variables.
 	envMetricsExporter   = "OTEL_METRICS_EXPORTER"   // prometheus | otlp | none
@@ -50,7 +53,9 @@ const (
 	// Secret configuration (resolved via secure.Source: DATABASE_URL_FILE,
 	// DATABASE_URL, or a secret manager such as Vault).
 	// Example: postgres://user_orders:<password>@localhost:5432/bbs_main_db?sslmode=disable
-	secretDatabaseURL = "DATABASE_URL"
+	secretDatabaseURL   = "DATABASE_URL"
+	secretStripeKey     = "STRIPE_SECRET_KEY"
+	secretStripeWebhook = "STRIPE_WEBHOOK_SECRET"
 )
 
 // LoadConfig loads non-secret settings from the process environment and secrets
@@ -75,6 +80,15 @@ func LoadConfigWith(lookupEnv func(string) string, secrets secure.Source) (Confi
 		return Config{}, err
 	}
 
+	stripeKey, err := secure.Required(secrets, secretStripeKey)
+	if err != nil {
+		return Config{}, err
+	}
+	stripeWebhook, err := secure.Required(secrets, secretStripeWebhook)
+	if err != nil {
+		return Config{}, err
+	}
+
 	cfg := Config{
 		HTTP: httpx.HTTPConfig{
 			Addr:      envOr(lookupEnv, envHTTPAddr, ":8080"),
@@ -87,6 +101,11 @@ func LoadConfigWith(lookupEnv func(string) string, secrets secure.Source) (Confi
 			Retries: 2,
 		},
 		OrderExpiryTTL: 2 * time.Hour,
+		Stripe: order.StripeConfig{
+			SecretKey:     stripeKey,
+			WebhookSecret: stripeWebhook,
+			StorefrontURL: lookupEnv(envStorefrontURL),
+		},
 		Telemetry: telemetry.Config{
 			ServiceName:    serviceName,
 			ServiceVersion: Version,
@@ -119,6 +138,9 @@ func LoadConfigWith(lookupEnv func(string) string, secrets secure.Source) (Confi
 
 	if cfg.CatalogAPI.BaseURL == "" {
 		return Config{}, errors.New(envCatalogAPIURL + " is not set")
+	}
+	if cfg.Stripe.StorefrontURL == "" {
+		return Config{}, errors.New(envStorefrontURL + " is not set")
 	}
 	for key, target := range map[string]*time.Duration{
 		envCatalogAPITimeout: &cfg.CatalogAPI.Timeout,

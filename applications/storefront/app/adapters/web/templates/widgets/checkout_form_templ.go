@@ -210,7 +210,7 @@ func CheckoutForm(form dto.CheckoutForm, errors validation.Errors) templ.Compone
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "</div></div></div></div><div class=\"d-flex justify-content-between align-items-center\"><a href=\"/cart\" class=\"btn-text theme-secondary\">Back to cart</a> <button type=\"submit\" class=\"btn-solid theme-primary\">Place order</button></div></form>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "</div></div></div></div><div class=\"d-flex justify-content-between align-items-center\"><a href=\"/cart\" class=\"btn-text theme-secondary\">Back to cart</a> <button type=\"submit\" class=\"btn-solid theme-primary\">Place order and pay</button></div></form>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

@@ -3,7 +3,7 @@ info:
   title: BuyBikeShop Order API
   version: 1.0.0
   description: |
-    Guest orders: creation and lookup by an unguessable public token.
+    Guest orders: creation, payment and lookup by an unguessable public token.
 
     Prices are always taken from the catalog service, never from the caller. Items keep a snapshot
     of titles, SKU and prices, so later catalog changes do not affect placed orders.
@@ -15,6 +15,7 @@ servers:
 
 tags:
   - name: orders
+  - name: payments
 
 paths:
   /orders:
@@ -78,8 +79,80 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '500': {$ref: '#/components/responses/InternalError'}
 
+  /orders/{public_token}/payment:
+    post:
+      tags: [payments]
+      operationId: startPayment
+      summary: Open the payment page of an order
+      description: |
+        Creates a Stripe Checkout Session. While it is open, repeated calls return the same page, so
+        the order cannot be paid twice. If less than 31 minutes are left to pay, `expires_at` of the
+        order is moved forward, because Stripe does not accept shorter sessions.
+      parameters:
+        - name: public_token
+          in: path
+          required: true
+          schema: {$ref: '#/components/schemas/PublicToken'}
+      responses:
+        '200':
+          description: Redirect the customer to this address
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PaymentStart'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409':
+          description: The order is already paid, cancelled or past its deadline
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              example: {error: order can no longer be paid}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '502':
+          description: Stripe is unavailable, try again later
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              example: {error: 'payment provider is unavailable, try again later'}
+
+  /payments/stripe/webhook:
+    post:
+      tags: [payments]
+      operationId: stripeWebhook
+      summary: Stripe events
+      description: |
+        Called by Stripe, the only endpoint that must be reachable from the internet.
+        `checkout.session.completed` marks the order as paid, `checkout.session.expired` closes the
+        payment. Other and repeated events are accepted and ignored.
+      parameters:
+        - name: Stripe-Signature
+          in: header
+          required: true
+          schema: {type: string}
+      requestBody:
+        required: true
+        description: Stripe event, up to 64 KiB.
+        content:
+          application/json:
+            schema: {type: object}
+      responses:
+        '200':
+          description: Accepted
+        '400':
+          description: Invalid signature or body
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              example: {error: invalid webhook signature}
+        '500': {$ref: '#/components/responses/InternalError'}
+
 components:
   schemas:
+    PaymentStart:
+      type: object
+      required: [redirect_url]
+      properties:
+        redirect_url: {type: string, format: uri, example: 'https://checkout.stripe.com/c/pay/cs_test_a1b2c3'}
+
     PublicToken:
       type: string
       pattern: '^[A-Za-z0-9_-]{43}$'
@@ -183,8 +256,8 @@ components:
         public_token: {$ref: '#/components/schemas/PublicToken'}
         status:
           type: string
-          description: New orders wait for payment and are cancelled once `expires_at` passes. More statuses will be added with payments.
-          enum: [pending_payment, cancelled]
+          description: New orders wait for payment. Unpaid ones are cancelled shortly after `expires_at`.
+          enum: [pending_payment, paid, cancelled]
         items:
           type: array
           items: {$ref: '#/components/schemas/OrderItem'}

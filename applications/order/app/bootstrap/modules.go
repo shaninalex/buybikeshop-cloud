@@ -16,6 +16,7 @@ type buildModulesDeps struct {
 	DB         *database.DB
 	CatalogAPI *httpclient.Client
 	ExpiryTTL  time.Duration
+	Stripe     order.StripeConfig
 }
 
 func buildModules(d buildModulesDeps) []appcore.Module {
@@ -26,6 +27,7 @@ func buildModules(d buildModulesDeps) []appcore.Module {
 			Clock:      d.Clock,
 			CatalogAPI: d.CatalogAPI,
 			ExpiryTTL:  d.ExpiryTTL,
+			Stripe:     d.Stripe,
 		}),
 	}
 }

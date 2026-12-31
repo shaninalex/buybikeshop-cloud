@@ -27,3 +27,7 @@ type OrderView struct {
 	CreatedAt       time.Time
 	ExpiresAt       time.Time
 }
+
+type PaymentStartView struct {
+	RedirectURL string
+}

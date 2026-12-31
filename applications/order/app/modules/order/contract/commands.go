@@ -50,3 +50,25 @@ func ExecCancelExpiredOrders(ctx context.Context, a *appcore.App) (int, error) {
 func ExecCreateOrder(ctx context.Context, a *appcore.App, cmd CreateOrder) (CreateOrderResult, error) {
 	return bus.Execute(ctx, a.Commands, cmd)
 }
+
+type StartPayment struct {
+	bus.Returns[PaymentStartView]
+
+	PublicToken string
+}
+
+func ExecStartPayment(ctx context.Context, a *appcore.App, cmd StartPayment) (PaymentStartView, error) {
+	return bus.Execute(ctx, a.Commands, cmd)
+}
+
+type HandlePaymentWebhook struct {
+	bus.Returns[struct{}]
+
+	Payload   []byte // raw body: the signature covers the exact bytes
+	Signature string
+}
+
+func ExecHandlePaymentWebhook(ctx context.Context, a *appcore.App, cmd HandlePaymentWebhook) error {
+	_, err := bus.Execute(ctx, a.Commands, cmd)
+	return err
+}

@@ -35,6 +35,7 @@ func RegisterWebRoutes(router *httpx.Mux, resolve appcore.Resolve, log *slog.Log
 	router.Handle("GET /checkout", handleCheckoutPage())
 	router.Handle("POST /checkout", handleActionCheckout(resolve))
 	router.Handle("GET /orders/{public_token}", handleOrderPage(resolve))
+	router.Handle("POST /orders/{public_token}/pay", handleActionPayOrder(resolve))
 
 	router.Handle("/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, errs.NotFound("WEB01", "page not found"))

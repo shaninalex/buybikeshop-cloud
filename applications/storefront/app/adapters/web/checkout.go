@@ -51,7 +51,7 @@ func handleActionCheckout(resolve appcore.Resolve) http.HandlerFunc {
 		// The next cart needs a new id: the idempotency key depends on it, so buying
 		// the same items again would return this order.
 		expireCartCookie(w)
-		http.Redirect(w, r, "/orders/"+placed.PublicToken, http.StatusSeeOther)
+		redirectToPayment(w, r, app, placed.PublicToken)
 	})
 }
 

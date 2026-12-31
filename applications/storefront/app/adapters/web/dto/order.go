@@ -3,6 +3,7 @@ package dto
 import (
 	"buybikeshop/applications/storefront/app/modules/order/contract"
 	"strings"
+	"time"
 )
 
 type OrderItemDTO struct {
@@ -26,9 +27,18 @@ type OrderDTO struct {
 	Phone        string
 	AddressLines []string
 	PlacedAt     string
+
+	PayURL             string // empty when the order cannot be paid
+	PayBefore          string
+	ConfirmingPayment  bool
+	PaymentUnavailable bool
 }
 
-func ToOrderDTO(o contract.OrderView) OrderDTO {
+const timeFormat = "2 January 2006, 15:04 UTC"
+
+// ToOrderDTO takes paymentResult from the URL the customer returned with: "return"
+// after the payment page, "unavailable" when it could not be opened.
+func ToOrderDTO(o contract.OrderView, now time.Time, paymentResult string) OrderDTO {
 	items := make([]OrderItemDTO, len(o.Items))
 	for i, item := range o.Items {
 		items[i] = OrderItemDTO{
@@ -48,7 +58,7 @@ func ToOrderDTO(o contract.OrderView) OrderDTO {
 	}
 	lines = append(lines, o.Address.Postcode+" "+o.Address.City, countryName(o.Address.Country))
 
-	return OrderDTO{
+	dto := OrderDTO{
 		Number:       o.Number,
 		Status:       status,
 		StatusTheme:  theme,
@@ -59,8 +69,15 @@ func ToOrderDTO(o contract.OrderView) OrderDTO {
 		Email:        o.Customer.Email,
 		Phone:        o.Customer.Phone,
 		AddressLines: lines,
-		PlacedAt:     o.CreatedAt.UTC().Format("2 January 2006, 15:04 UTC"),
+		PlacedAt:     o.CreatedAt.UTC().Format(timeFormat),
 	}
+	if o.Status == "pending_payment" && now.Before(o.ExpiresAt) {
+		dto.ConfirmingPayment = paymentResult == "return"
+		dto.PaymentUnavailable = paymentResult == "unavailable"
+		dto.PayURL = "/orders/" + o.PublicToken + "/pay"
+		dto.PayBefore = o.ExpiresAt.UTC().Format(timeFormat)
+	}
+	return dto
 }
 
 func orderStatus(status string) (label, theme string) {

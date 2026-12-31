@@ -1,9 +1,15 @@
 PROJECT_ROOT := $(shell pwd)
 
+# STRIPE_* keys live in .env (see .env.example). They are exported instead of being
+# written into recipes, because make prints recipes.
+-include .env
+export STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET
+
 DB_URL ?= postgres://bbs_root:bbs_root_password@localhost:5432/bbs_main_db?sslmode=disable
 CATALOG_DB_URL ?= postgres://user_catalog:catalog-user-password@localhost:5432/bbs_main_db?sslmode=disable
 ORDER_DB_URL ?= postgres://user_orders:orders-user-password@localhost:5432/bbs_main_db?sslmode=disable
 PRODUCTS_API_URL ?= http://localhost:8081/api/v1
+STOREFRONT_URL ?= http://localhost:8080
 ORDERS_API_URL ?= http://localhost:8082/api/v1
 REDIS_URL ?= redis://localhost:6379/0
 VERSION ?= dev
@@ -83,9 +89,15 @@ catalog_image:
 order_run:
 	DATABASE_URL="$(ORDER_DB_URL)" \
 	CATALOG_API_URL="$(PRODUCTS_API_URL)" \
+	STOREFRONT_URL="$(STOREFRONT_URL)" \
 	HTTP_ADDR=:8082 \
 	ADMIN_ADDR=:9093 \
 	go run ./applications/order/app serve
+
+stripe_listen:
+	stripe listen \
+		--events checkout.session.completed,checkout.session.expired \
+		--forward-to $(ORDERS_API_URL)/payments/stripe/webhook
 
 order_test:
 	go test ./applications/order/...
@@ -139,6 +151,6 @@ k8s_storefront:
 .PHONY: migrate_create migrate_up infra_start infra_clear infra_stop \
 	test lint templ_generate \
 	catalog_run catalog_test catalog_docs catalog_image \
-	order_run order_test order_docs order_image \
+	order_run stripe_listen order_test order_docs order_image \
 	storefront_run storefront_test storefront_image \
 	k8s_apply k8s_delete k8s_storefront

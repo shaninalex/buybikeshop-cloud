@@ -15,6 +15,7 @@ const maxBodyBytes = 64 << 10
 func Register(router *httpx.Mux, resolve appcore.Resolve, prefix string) {
 	router.Handle("POST "+prefix+"/orders", handleCreate(resolve))
 	router.Handle("GET "+prefix+"/orders/{public_token}", handleGet(resolve))
+	router.Handle("POST "+prefix+"/orders/{public_token}/payment", handleStartPayment(resolve))
 }
 
 func handleCreate(resolve appcore.Resolve) http.HandlerFunc {
@@ -49,5 +50,16 @@ func handleGet(resolve appcore.Resolve) http.HandlerFunc {
 			return
 		}
 		httpx.JSONResponse(w, http.StatusOK, toOrderDTO(order))
+	}
+}
+
+func handleStartPayment(resolve appcore.Resolve) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		payment, err := contract.ExecStartPayment(r.Context(), resolve(), contract.StartPayment{PublicToken: r.PathValue("public_token")})
+		if err != nil {
+			httpx.Fail(w, r, err)
+			return
+		}
+		httpx.JSONResponse(w, http.StatusOK, paymentDTO{RedirectURL: payment.RedirectURL})
 	}
 }

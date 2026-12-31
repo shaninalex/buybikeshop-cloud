@@ -13,10 +13,14 @@ type Status string
 
 const (
 	StatusPendingPayment Status = "pending_payment"
+	StatusPaid           Status = "paid"
 	StatusCancelled      Status = "cancelled"
 )
 
-const ReasonPaymentExpired = "payment_expired"
+const (
+	ReasonPaymentExpired   = "payment_expired"
+	ReasonPaymentSucceeded = "payment_succeeded"
+)
 
 type Customer struct {
 	Email    string

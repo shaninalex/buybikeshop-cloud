@@ -30,3 +30,5 @@ configMapGenerator:
       - ../resources/migrations/20261001213415_init.down.sql
       - ../resources/migrations/20261223095728_orders_init.up.sql
       - ../resources/migrations/20261223095728_orders_init.down.sql
+      - ../resources/migrations/20261231160000_orders_payments.up.sql
+      - ../resources/migrations/20261231160000_orders_payments.down.sql

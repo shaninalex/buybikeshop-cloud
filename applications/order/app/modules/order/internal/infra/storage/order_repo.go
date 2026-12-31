@@ -146,19 +146,55 @@ func (s *OrderRepo) FindByIdempotencyKey(ctx context.Context, key string, now ti
 }
 
 func (s *OrderRepo) FindByPublicToken(ctx context.Context, token string) (domain.Order, error) {
+	return s.findOne(ctx, `WHERE o.public_token = $1`, token)
+}
+
+func (s *OrderRepo) LockByPublicToken(ctx context.Context, token string) (domain.Order, error) {
+	return s.findOne(ctx, `WHERE o.public_token = $1 FOR UPDATE`, token)
+}
+
+func (s *OrderRepo) LockByID(ctx context.Context, id int64) (domain.Order, error) {
+	return s.findOne(ctx, `WHERE o.id = $1 FOR UPDATE`, id)
+}
+
+func (s *OrderRepo) findOne(ctx context.Context, where string, arg any) (domain.Order, error) {
 	var o domain.Order
-	err := s.db.From(ctx).QueryRow(ctx, `
-		SELECT `+orderColumns+`
-		FROM orders.orders o
-		WHERE o.public_token = $1`, token,
-	).Scan(orderFields(&o)...)
+	err := s.db.From(ctx).QueryRow(ctx, `SELECT `+orderColumns+` FROM orders.orders o `+where, arg).Scan(orderFields(&o)...)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return domain.Order{}, domain.ErrOrderNotFound
 	}
 	if err != nil {
-		return domain.Order{}, fmt.Errorf("find order by public token: %w", err)
+		return domain.Order{}, fmt.Errorf("find order: %w", err)
 	}
 	return s.complete(ctx, o)
+}
+
+func (s *OrderRepo) SetStatus(ctx context.Context, o domain.Order, status domain.Status, reason string, now time.Time) error {
+	tag, err := s.db.From(ctx).Exec(ctx, `
+		WITH updated AS (
+			UPDATE orders.orders
+			SET status = $3, version = version + 1, updated_at = $5
+			WHERE id = $1 AND status = $2
+			RETURNING id
+		)
+		INSERT INTO orders.order_status_history (order_id, from_status, to_status, reason, created_at)
+		SELECT id, $2, $3, $4, $5 FROM updated`, o.ID, o.Status, status, reason, now)
+	if err != nil {
+		return fmt.Errorf("set order status: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return fmt.Errorf("set order status: order %s is no longer %s", o.Number, o.Status)
+	}
+	return nil
+}
+
+func (s *OrderRepo) SetExpiresAt(ctx context.Context, id int64, expiresAt, now time.Time) error {
+	_, err := s.db.From(ctx).Exec(ctx, `
+		UPDATE orders.orders SET expires_at = $2, version = version + 1, updated_at = $3 WHERE id = $1`, id, expiresAt, now)
+	if err != nil {
+		return fmt.Errorf("set order deadline: %w", err)
+	}
+	return nil
 }
 
 func (s *OrderRepo) complete(ctx context.Context, o domain.Order) (domain.Order, error) {
@@ -189,11 +225,11 @@ func (s *OrderRepo) listItems(ctx context.Context, orderID int64) ([]domain.Item
 
 // CancelExpired also frees the idempotency keys: a customer who retries the same
 // checkout later must get a new order, not the cancelled one.
-func (s *OrderRepo) CancelExpired(ctx context.Context, now time.Time, limit int) (int, error) {
+func (s *OrderRepo) CancelExpired(ctx context.Context, deadline, now time.Time, limit int) (int, error) {
 	tag, err := s.db.From(ctx).Exec(ctx, `
 		WITH expired AS (
 			SELECT id FROM orders.orders
-			WHERE status = 'pending_payment' AND expires_at <= $1
+			WHERE status = 'pending_payment' AND expires_at <= $6
 			ORDER BY expires_at
 			LIMIT $2
 			FOR UPDATE SKIP LOCKED
@@ -210,7 +246,7 @@ func (s *OrderRepo) CancelExpired(ctx context.Context, now time.Time, limit int)
 		)
 		INSERT INTO orders.order_status_history (order_id, from_status, to_status, reason, created_at)
 		SELECT id, $3, $4, $5, $1 FROM cancelled`,
-		now, limit, domain.StatusPendingPayment, domain.StatusCancelled, domain.ReasonPaymentExpired)
+		now, limit, domain.StatusPendingPayment, domain.StatusCancelled, domain.ReasonPaymentExpired, deadline)
 	if err != nil {
 		return 0, fmt.Errorf("cancel expired orders: %w", err)
 	}

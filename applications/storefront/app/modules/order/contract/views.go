@@ -43,4 +43,9 @@ type OrderView struct {
 	Customer    Customer
 	Address     Address
 	CreatedAt   time.Time
+	ExpiresAt   time.Time
+}
+
+type PaymentStartView struct {
+	RedirectURL string
 }

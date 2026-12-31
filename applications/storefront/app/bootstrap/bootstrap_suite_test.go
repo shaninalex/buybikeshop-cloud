@@ -25,6 +25,7 @@ var _ = Describe("Bootstrap", func() {
 		It("creates an instance without errors", func() {
 			app, err := bootstrap.New(bootstrap.Config{
 				ProductAPI: bootstrap.RemoteAPIConfig{BaseURL: remoteURL},
+				OrderAPI:   bootstrap.RemoteAPIConfig{BaseURL: remoteURL},
 				Redis:      redisCfg,
 			})
 			Expect(err).NotTo(HaveOccurred())
@@ -43,6 +44,7 @@ var _ = Describe("Bootstrap", func() {
 		It("fails without redis URL", func() {
 			_, err := bootstrap.New(bootstrap.Config{
 				ProductAPI: bootstrap.RemoteAPIConfig{BaseURL: remoteURL},
+				OrderAPI:   bootstrap.RemoteAPIConfig{BaseURL: remoteURL},
 			})
 			Expect(err).To(MatchError(ContainSubstring("redisx")))
 		})
@@ -50,6 +52,7 @@ var _ = Describe("Bootstrap", func() {
 		It("fails with an unknown metrics exporter", func() {
 			_, err := bootstrap.New(bootstrap.Config{
 				ProductAPI: bootstrap.RemoteAPIConfig{BaseURL: remoteURL},
+				OrderAPI:   bootstrap.RemoteAPIConfig{BaseURL: remoteURL},
 				Redis:      redisCfg,
 				Telemetry:  telemetry.Config{Exporter: "statsd"},
 			})
@@ -59,6 +62,7 @@ var _ = Describe("Bootstrap", func() {
 		It("shuts down cleanly", func() {
 			app, err := bootstrap.New(bootstrap.Config{
 				ProductAPI: bootstrap.RemoteAPIConfig{BaseURL: remoteURL},
+				OrderAPI:   bootstrap.RemoteAPIConfig{BaseURL: remoteURL},
 				Redis:      redisCfg,
 				Telemetry:  telemetry.Config{Exporter: telemetry.ExporterPrometheus},
 			})
@@ -70,6 +74,7 @@ var _ = Describe("Bootstrap", func() {
 	Describe("LoadConfig", func() {
 		BeforeEach(func() {
 			GinkgoT().Setenv("PRODUCTS_API_URL", "http://products.local")
+			GinkgoT().Setenv("ORDERS_API_URL", "http://orders.local")
 			GinkgoT().Setenv("REDIS_URL", "redis://redis.local:6379/0")
 		})
 
@@ -155,6 +160,7 @@ var _ = Describe("Bootstrap", func() {
 			env := map[string]string{
 				"PRODUCTS_API_URL":     "http://catalog:8080/api/v1",
 				"PRODUCTS_API_TIMEOUT": "3s",
+				"ORDERS_API_URL":       "http://order:8080/api/v1",
 				"HTTP_ADDR":            ":8081",
 				"REDIS_URL":            "redis://redis:6379/0",
 			}

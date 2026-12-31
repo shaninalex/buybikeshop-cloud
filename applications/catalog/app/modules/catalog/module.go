@@ -9,7 +9,7 @@ import (
 
 	"buybikeshop/applications/catalog/app/modules/catalog/internal/handlers"
 	"buybikeshop/applications/catalog/app/modules/catalog/internal/infra/storage"
-	"buybikeshop/applications/catalog/app/platform/database"
+	"buybikeshop/libs/go/database"
 )
 
 type Deps struct {

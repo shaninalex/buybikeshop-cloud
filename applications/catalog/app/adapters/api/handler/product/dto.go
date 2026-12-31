@@ -1,10 +1,10 @@
 package product
 
 import (
-	"fmt"
 	"time"
 
 	"buybikeshop/applications/catalog/app/modules/catalog/contract"
+	"buybikeshop/libs/go/money"
 )
 
 type brandDTO struct {
@@ -59,7 +59,7 @@ func toProductDTO(p contract.ProductView) productDTO {
 		variants[i] = variantDTO{
 			ID:        v.ID,
 			Title:     v.Title,
-			Price:     priceDTO{Amount: formatMinor(v.PriceMinor), Currency: v.Currency},
+			Price:     priceDTO{Amount: money.FormatMinor(v.PriceMinor), Currency: v.Currency},
 			SKU:       v.SKU,
 			Barcode:   v.Barcode,
 			CreatedAt: v.CreatedAt,
@@ -95,13 +95,4 @@ func toProductPageDTO(page contract.ProductPageView) productPageDTO {
 		Limit:  page.Limit,
 		Offset: page.Offset,
 	}
-}
-
-// formatMinor turns minor units into a decimal string: 129900 -> "1299.00".
-func formatMinor(v int64) string {
-	sign := ""
-	if v < 0 {
-		sign, v = "-", -v
-	}
-	return fmt.Sprintf("%s%d.%02d", sign, v/100, v%100)
 }

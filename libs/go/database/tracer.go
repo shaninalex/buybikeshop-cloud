@@ -12,7 +12,7 @@ import (
 	"go.opentelemetry.io/otel/trace"
 )
 
-const tracerName = "buybikeshop/applications/catalog/app/platform/database"
+const tracerName = "buybikeshop/libs/go/database"
 
 type queryTracer struct {
 	tracer   trace.Tracer

@@ -8,7 +8,11 @@ import (
 )
 
 templ CheckoutForm(form dto.CheckoutForm, errors validation.Errors) {
-	<form method="post" action="/checkout">
+	<form
+		method="post"
+		action="/checkout"
+		onsubmit="const b = event.submitter; if (b) { b.disabled = true; setTimeout(() => b.disabled = false, 10000) }"
+	>
 		<div class="card mb-4">
 			<div class="card-header fw-semibold">Contact details</div>
 			<div class="card-body">

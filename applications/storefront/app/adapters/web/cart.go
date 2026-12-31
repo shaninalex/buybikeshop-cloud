@@ -126,6 +126,10 @@ func setCartCookie(w http.ResponseWriter, cartID string) {
 	})
 }
 
+func expireCartCookie(w http.ResponseWriter) {
+	http.SetCookie(w, &http.Cookie{Name: viewdata.CartCookie, Path: "/", MaxAge: -1, HttpOnly: true, SameSite: http.SameSiteLaxMode})
+}
+
 func postFormUint(r *http.Request, key string) (uint, error) {
 	n, err := strconv.ParseUint(r.PostFormValue(key), 10, strconv.IntSize)
 	if err != nil {

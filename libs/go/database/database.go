@@ -19,14 +19,13 @@ type Config struct {
 	// MaxConns limits the pool size. Zero keeps the pgxpool default.
 	MaxConns int32
 	// ReadOnly makes every transaction of every connection read only.
-	// Catalog only reads data: writes belong to the office service.
 	ReadOnly bool
 	// TracerProvider enables OpenTelemetry SQL query spans when set.
 	TracerProvider trace.TracerProvider
 }
 
 // Querier is what repositories need from the database. Both *pgxpool.Pool and pgx.Tx
-// implement it, so a transaction can be added later without touching repositories.
+// implement it, so repositories work the same inside and outside InTx.
 type Querier interface {
 	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
@@ -67,9 +66,25 @@ func New(ctx context.Context, cfg Config) (*DB, error) {
 	return &DB{pool: pool}, nil
 }
 
-// From returns the querier for the current context.
-func (d *DB) From(_ context.Context) Querier {
+type txKey struct{ db *DB }
+
+// From returns the transaction started by InTx, or the pool outside of one.
+func (d *DB) From(ctx context.Context) Querier {
+	if tx, ok := ctx.Value(txKey{d}).(pgx.Tx); ok {
+		return tx
+	}
 	return d.pool
+}
+
+// InTx commits when fn returns nil and rolls back otherwise. A nested call joins
+// the outer transaction.
+func (d *DB) InTx(ctx context.Context, fn func(ctx context.Context) error) error {
+	if _, ok := ctx.Value(txKey{d}).(pgx.Tx); ok {
+		return fn(ctx)
+	}
+	return pgx.BeginFunc(ctx, d.pool, func(tx pgx.Tx) error {
+		return fn(context.WithValue(ctx, txKey{d}, tx))
+	})
 }
 
 func (d *DB) Ping(ctx context.Context) error {

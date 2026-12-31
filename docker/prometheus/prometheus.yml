@@ -5,4 +5,4 @@ global:
 scrape_configs:
   - job_name: "buybikeshop-services"
     static_configs:
-      - targets: ["catalog:9090", "storefront:9090"]
+      - targets: ["catalog:9090", "order:9090", "storefront:9090"]

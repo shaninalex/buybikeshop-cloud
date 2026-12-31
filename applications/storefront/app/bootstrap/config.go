@@ -22,6 +22,7 @@ var Version = "dev"
 type Config struct {
 	HTTP       httpx.HTTPConfig
 	ProductAPI RemoteAPIConfig
+	OrderAPI   RemoteAPIConfig
 	Redis      redisx.Config
 	Telemetry  telemetry.Config
 }
@@ -38,6 +39,8 @@ const (
 	envAdminAddr          = "ADMIN_ADDR"
 	envProductsAPIURL     = "PRODUCTS_API_URL"
 	envProductsAPITimeout = "PRODUCTS_API_TIMEOUT"
+	envOrdersAPIURL       = "ORDERS_API_URL"
+	envOrdersAPITimeout   = "ORDERS_API_TIMEOUT"
 	// Standard OpenTelemetry variables.
 	envMetricsExporter   = "OTEL_METRICS_EXPORTER"   // prometheus | otlp | none
 	envTracesExporter    = "OTEL_TRACES_EXPORTER"    // otlp | none
@@ -80,6 +83,12 @@ func LoadConfigWith(lookupEnv func(string) string, secrets secure.Source) (Confi
 			Timeout: 5 * time.Second,
 			Retries: 2,
 		},
+		OrderAPI: RemoteAPIConfig{
+			BaseURL: lookupEnv(envOrdersAPIURL),
+			// The order service calls the catalog itself, so it needs more time.
+			Timeout: 10 * time.Second,
+			Retries: 2,
+		},
 		Redis: redisx.Config{URL: redisURL},
 		Telemetry: telemetry.Config{
 			ServiceName:    serviceName,
@@ -106,13 +115,21 @@ func LoadConfigWith(lookupEnv func(string) string, secrets secure.Source) (Confi
 	if cfg.ProductAPI.BaseURL == "" {
 		return Config{}, errors.New(envProductsAPIURL + " is not set")
 	}
+	if cfg.OrderAPI.BaseURL == "" {
+		return Config{}, errors.New(envOrdersAPIURL + " is not set")
+	}
 
-	if v := lookupEnv(envProductsAPITimeout); v != "" {
-		d, err := time.ParseDuration(v)
-		if err != nil || d <= 0 {
-			return Config{}, fmt.Errorf("%s: must be a positive duration", envProductsAPITimeout)
+	for key, target := range map[string]*time.Duration{
+		envProductsAPITimeout: &cfg.ProductAPI.Timeout,
+		envOrdersAPITimeout:   &cfg.OrderAPI.Timeout,
+	} {
+		if v := lookupEnv(key); v != "" {
+			d, err := time.ParseDuration(v)
+			if err != nil || d <= 0 {
+				return Config{}, fmt.Errorf("%s: must be a positive duration", key)
+			}
+			*target = d
 		}
-		cfg.ProductAPI.Timeout = d
 	}
 
 	return cfg, nil

@@ -6,7 +6,7 @@ import (
 	"log/slog"
 
 	"buybikeshop/applications/catalog/app/modules/catalog"
-	"buybikeshop/applications/catalog/app/platform/database"
+	"buybikeshop/libs/go/database"
 )
 
 type buildModulesDeps struct {

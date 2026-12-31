@@ -1,9 +1,8 @@
 package variant
 
 import (
-	"fmt"
-
 	"buybikeshop/applications/catalog/app/modules/catalog/contract"
+	"buybikeshop/libs/go/money"
 )
 
 type priceDTO struct {
@@ -29,14 +28,6 @@ func toVariantDTO(v contract.ProductVariantView) variantDTO {
 		Title:        v.Title,
 		SKU:          v.SKU,
 		Barcode:      v.Barcode,
-		Price:        priceDTO{Amount: formatMinor(v.PriceMinor), Currency: v.Currency},
+		Price:        priceDTO{Amount: money.FormatMinor(v.PriceMinor), Currency: v.Currency},
 	}
-}
-
-func formatMinor(v int64) string {
-	sign := ""
-	if v < 0 {
-		sign, v = "-", -v
-	}
-	return fmt.Sprintf("%s%d.%02d", sign, v/100, v%100)
 }

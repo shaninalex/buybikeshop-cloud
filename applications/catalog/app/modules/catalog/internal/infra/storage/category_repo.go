@@ -7,7 +7,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"buybikeshop/applications/catalog/app/modules/catalog/internal/domain"
-	"buybikeshop/applications/catalog/app/platform/database"
+	"buybikeshop/libs/go/database"
 )
 
 type CategoryRepo struct {

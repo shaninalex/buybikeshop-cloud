@@ -1,0 +1,70 @@
+package pages
+
+import (
+	"buybikeshop/applications/storefront/app/adapters/web/dto"
+	"buybikeshop/applications/storefront/app/adapters/web/templates/layouts"
+	"strconv"
+)
+
+templ Order(order dto.OrderDTO) {
+	@layouts.Base("Order " + order.Number) {
+		<div class="d-flex flex-wrap align-items-center gap-3 mb-2">
+			<h1 class="text-3xl fw-bold mb-0">Order { order.Number }</h1>
+			<span class={ "badge", order.StatusTheme }>{ order.Status }</span>
+		</div>
+		<p class="fg-2 mb-4">Placed on { order.PlacedAt }. Save this page's link to come back to your order.</p>
+		<div class="row g-4">
+			<section class="lg:col-8" aria-label="Order items">
+				<div class="card">
+					<ul class="list-group list-group-flush">
+						for _, item := range order.Items {
+							<li class="list-group-item d-flex justify-content-between gap-3 py-3">
+								<div class="min-w-0">
+									<div class="fw-semibold">{ item.Title }</div>
+									<div class="text-sm fg-2">{ item.VariantTitle } · { strconv.Itoa(item.Quantity) } × { item.UnitPrice.String() }</div>
+									if item.SKU != "" {
+										<div class="text-sm fg-3">SKU: { item.SKU }</div>
+									}
+								</div>
+								<span class="fw-semibold text-nowrap">{ item.LineTotal.String() }</span>
+							</li>
+						}
+					</ul>
+				</div>
+			</section>
+			<aside class="lg:col-4">
+				<div class="card mb-4">
+					<div class="card-header fw-semibold">Summary</div>
+					<div class="card-body">
+						<div class="d-flex justify-content-between mb-2">
+							<span class="fg-2">Subtotal</span>
+							<span>{ order.Subtotal.String() }</span>
+						</div>
+						<div class="d-flex justify-content-between mb-3">
+							<span class="fg-2">Shipping</span>
+							<span>{ order.Shipping.String() }</span>
+						</div>
+						<div class="d-flex justify-content-between border-top pt-3 text-lg fw-bold">
+							<span>Total</span>
+							<span>{ order.Total.String() }</span>
+						</div>
+					</div>
+				</div>
+				<div class="card">
+					<div class="card-header fw-semibold">Delivery</div>
+					<div class="card-body">
+						<address class="mb-3">
+							for _, line := range order.AddressLines {
+								<div>{ line }</div>
+							}
+						</address>
+						<div class="fg-2">{ order.Email }</div>
+						if order.Phone != "" {
+							<div class="fg-2">{ order.Phone }</div>
+						}
+					</div>
+				</div>
+			</aside>
+		</div>
+	}
+}

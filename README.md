@@ -4,7 +4,7 @@
 
 **BuyBikeShop** is a hands-on engineering project—an online store for bicycles and spare parts—built to practice **realistic design, implementation, and gradual evolution of a microservices platform**.
 
-The core idea is to follow the same path real product teams take, rather than building "microservices for the sake of microservices" in a vacuum.
+The core idea is to follow the same path real product teams take, rather than building "microservices for the sake of microservices" in a vacuum. Note: This acient [repository](https://github.com/shaninalex/buybikeshop) contains my frist attempt to make an ecommerce website. 
 
 ---
 

@@ -1,7 +1,7 @@
 package bootstrap
 
 import (
-	"buybikeshop/applications/catalog/app/platform/database"
+	"buybikeshop/libs/go/database"
 	"buybikeshop/libs/go/httpx"
 	"buybikeshop/libs/go/telemetry"
 )

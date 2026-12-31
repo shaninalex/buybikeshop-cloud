@@ -6,6 +6,7 @@ import (
 
 	cart "buybikeshop/applications/storefront/app/modules/cart/contract"
 	catalog "buybikeshop/applications/storefront/app/modules/catalog/contract"
+	"buybikeshop/libs/go/money"
 )
 
 type CartItemDTO struct {
@@ -53,7 +54,7 @@ func ToCartDTO(view cart.CartView, variants []catalog.ProductVariantView) (CartD
 		if !ok {
 			continue
 		}
-		price, err := parseMinor(v.Price.Amount)
+		price, err := money.ParseMinor(v.Price.Amount)
 		if err != nil {
 			return CartDTO{}, fmt.Errorf("variant %d: %w", v.ID, err)
 		}
@@ -75,9 +76,9 @@ func ToCartDTO(view cart.CartView, variants []catalog.ProductVariantView) (CartD
 				Barcode: v.Barcode,
 			},
 			Quantity:  item.Quantity,
-			LineTotal: PriceDTO{Amount: formatMinor(lineTotal), Currency: currency},
+			LineTotal: PriceDTO{Amount: money.FormatMinor(lineTotal), Currency: currency},
 		})
 	}
-	dto.Subtotal = PriceDTO{Amount: formatMinor(subtotal), Currency: currency}
+	dto.Subtotal = PriceDTO{Amount: money.FormatMinor(subtotal), Currency: currency}
 	return dto, nil
 }

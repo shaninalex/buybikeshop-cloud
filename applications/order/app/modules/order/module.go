@@ -1,7 +1,7 @@
 package order
 
 import (
-	"buybikeshop/applications/catalog/app/platform/database"
+	"buybikeshop/libs/go/database"
 	"buybikeshop/libs/go/clock"
 	"log/slog"
 )

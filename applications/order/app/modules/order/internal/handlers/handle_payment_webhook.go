@@ -13,18 +13,18 @@ import (
 
 type HandlePaymentWebhook struct {
 	tx       domain.Transactor
-	orders   domain.OrderRepo
 	payments domain.PaymentRepo
 	provider domain.PaymentProvider
+	events   *PaymentEvents
 	clock    clock.Clock
 	log      *slog.Logger
 }
 
 func NewHandlePaymentWebhook(
-	tx domain.Transactor, orders domain.OrderRepo, payments domain.PaymentRepo, provider domain.PaymentProvider,
+	tx domain.Transactor, payments domain.PaymentRepo, provider domain.PaymentProvider, events *PaymentEvents,
 	clk clock.Clock, log *slog.Logger,
 ) *HandlePaymentWebhook {
-	return &HandlePaymentWebhook{tx: tx, orders: orders, payments: payments, provider: provider, clock: clk, log: log}
+	return &HandlePaymentWebhook{tx: tx, payments: payments, provider: provider, events: events, clock: clk, log: log}
 }
 
 // Handle returns an error only when the provider should deliver the event again.
@@ -47,47 +47,7 @@ func (h *HandlePaymentWebhook) Handle(ctx context.Context, cmd contract.HandlePa
 		if err != nil || !isNew {
 			return err
 		}
-		return h.apply(ctx, event)
+		_, err = h.events.Apply(ctx, event)
+		return err
 	})
-}
-
-func (h *HandlePaymentWebhook) apply(ctx context.Context, event domain.PaymentEvent) error {
-	log := h.log.With("event", event.ID, "event_type", event.Type, "payment_ref", event.PaymentRef)
-	now := h.clock.Now()
-
-	payment, err := h.payments.FindByRef(ctx, h.provider.Name(), event.PaymentRef)
-	if errors.Is(err, domain.ErrPaymentNotFound) {
-		log.WarnContext(ctx, "payment event for an unknown payment")
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	order, err := h.orders.LockByID(ctx, payment.OrderID)
-	if err != nil {
-		return err
-	}
-	log = log.With("order", order.Number)
-
-	if event.Kind == domain.PaymentEventExpired {
-		return h.payments.SetStatus(ctx, payment.ID, domain.PaymentExpired, now)
-	}
-
-	if event.AmountMinor != payment.AmountMinor || event.Currency != payment.Currency {
-		log.ErrorContext(ctx, "paid amount does not match the order, manual review needed",
-			"paid", event.AmountMinor, "paid_currency", event.Currency, "expected", payment.AmountMinor)
-		return nil
-	}
-	if err := h.payments.SetStatus(ctx, payment.ID, domain.PaymentSucceeded, now); err != nil {
-		return err
-	}
-	if order.Status != domain.StatusPendingPayment {
-		log.ErrorContext(ctx, "payment received for an order that is not awaiting it, manual refund needed", "status", order.Status)
-		return nil
-	}
-	if err := h.orders.SetStatus(ctx, order, domain.StatusPaid, domain.ReasonPaymentSucceeded, now); err != nil {
-		return err
-	}
-	log.InfoContext(ctx, "order paid")
-	return nil
 }

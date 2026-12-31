@@ -33,9 +33,10 @@ type OrderRepo interface {
 	LockByID(ctx context.Context, id int64) (Order, error)
 	SetStatus(ctx context.Context, order Order, status Status, reason string, now time.Time) error
 	SetExpiresAt(ctx context.Context, id int64, expiresAt, now time.Time) error
-	// CancelExpired cancels at most limit unpaid orders with a payment deadline
-	// before the given one and returns how many were cancelled. Concurrent calls take different orders.
-	CancelExpired(ctx context.Context, deadline, now time.Time, limit int) (int, error)
+	// CancelExpired cancels at most limit unpaid orders past their deadline
+	// and returns how many were cancelled. Concurrent calls take different orders.
+	// Orders with a pending payment are skipped: the customer may have paid already.
+	CancelExpired(ctx context.Context, now time.Time, limit int) (int, error)
 }
 
 type Variant struct {

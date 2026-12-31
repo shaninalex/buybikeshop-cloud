@@ -24,6 +24,10 @@
 
 Imports go one way: `pages` → `layouts` → `widgets` → `components` (levels may be skipped).
 
+Widgets shown on every page load their own data through `app/adapters/web/viewdata`
+(e.g. `viewdata.Cart(ctx)` in `widgets/cart_menu.templ`), so handlers and layouts do not pass it.
+Data is loaded on first use, once per request.
+
 After editing `*.templ` run `make templ_generate`.
 
 ## Tests

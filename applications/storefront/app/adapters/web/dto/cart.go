@@ -1,5 +1,12 @@
 package dto
 
+import (
+	"fmt"
+
+	cart "buybikeshop/applications/storefront/app/modules/cart/contract"
+	catalog "buybikeshop/applications/storefront/app/modules/catalog/contract"
+)
+
 type CartItemDTO struct {
 	Product   ProductDTO
 	Variant   VariantDTO
@@ -18,4 +25,50 @@ func (c CartDTO) Count() int {
 		count += item.Quantity
 	}
 	return count
+}
+
+// ToCartDTO skips lines whose variant is no longer in the catalog.
+func ToCartDTO(view cart.CartView, variants []catalog.ProductVariantView) (CartDTO, error) {
+	byID := make(map[int64]catalog.ProductVariantView, len(variants))
+	for _, v := range variants {
+		byID[v.ID] = v
+	}
+
+	var (
+		dto      CartDTO
+		subtotal int64
+		currency string
+	)
+	for _, item := range view.CartItems {
+		v, ok := byID[int64(item.VariantID)]
+		if !ok {
+			continue
+		}
+		price, err := parseMinor(v.Price.Amount)
+		if err != nil {
+			return CartDTO{}, fmt.Errorf("variant %d: %w", v.ID, err)
+		}
+		if currency == "" {
+			currency = v.Price.Currency
+		} else if currency != v.Price.Currency {
+			return CartDTO{}, fmt.Errorf("cart mixes currencies %s and %s", currency, v.Price.Currency)
+		}
+
+		lineTotal := price * int64(item.Quantity)
+		subtotal += lineTotal
+		dto.Items = append(dto.Items, CartItemDTO{
+			Product: ProductDTO{ID: v.ProductID, Title: v.ProductTitle, Image: PlaceholderImage},
+			Variant: VariantDTO{
+				ID:      v.ID,
+				Title:   v.Title,
+				Price:   PriceDTO{Amount: v.Price.Amount, Currency: v.Price.Currency},
+				SKU:     v.SKU,
+				Barcode: v.Barcode,
+			},
+			Quantity:  item.Quantity,
+			LineTotal: PriceDTO{Amount: formatMinor(lineTotal), Currency: currency},
+		})
+	}
+	dto.Subtotal = PriceDTO{Amount: formatMinor(subtotal), Currency: currency}
+	return dto, nil
 }

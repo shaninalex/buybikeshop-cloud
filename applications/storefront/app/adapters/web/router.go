@@ -2,6 +2,7 @@ package web
 
 import (
 	"buybikeshop/applications/storefront/app/adapters/web/templates/pages"
+	"buybikeshop/applications/storefront/app/adapters/web/viewdata"
 	"buybikeshop/applications/storefront/assets"
 	"buybikeshop/libs/go/appcore"
 	"buybikeshop/libs/go/errs"
@@ -19,12 +20,14 @@ const (
 )
 
 func RegisterWebRoutes(router *httpx.Mux, resolve appcore.Resolve, log *slog.Logger) {
+	router.Use(viewdata.Middleware(resolve))
+
 	router.Handle("GET "+assetsPrefix, http.StripPrefix(assetsPrefix, staticFiles()))
 
-	router.Handle("GET /{$}", handleCatalogPage(resolve, log))
+	router.Handle("GET /{$}", handleCatalogPage(resolve))
 	router.Handle("GET /products/{id}", handleProductPage(resolve))
 	router.Handle("GET /products/{id}/{variant_id}", handleProductVariantPage(resolve))
-	router.Handle("GET /cart", handleCartPage(resolve))
+	router.Handle("GET /cart", handleCartPage())
 	router.Handle("POST /cart/items", handleActionAddToCart(resolve, log))
 
 	router.Handle("/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

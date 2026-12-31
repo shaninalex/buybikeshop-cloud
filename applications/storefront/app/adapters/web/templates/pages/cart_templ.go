@@ -16,7 +16,7 @@ import (
 	"buybikeshop/applications/storefront/app/adapters/web/templates/widgets"
 )
 
-func Cart() templ.Component {
+func Cart(cart dto.CartDTO) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -49,7 +49,7 @@ func Cart() templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			if len(dto.DemoCart.Items) == 0 {
+			if len(cart.Items) == 0 {
 				templ_7745c5c3_Err = components.CartEmpty().Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
@@ -59,7 +59,7 @@ func Cart() templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				for _, item := range dto.DemoCart.Items {
+				for _, item := range cart.Items {
 					templ_7745c5c3_Err = components.CartItem(item).Render(ctx, templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
@@ -69,7 +69,7 @@ func Cart() templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = widgets.CartSummary(dto.DemoCart).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = widgets.CartSummary(cart).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

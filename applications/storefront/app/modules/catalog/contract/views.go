@@ -46,3 +46,14 @@ type ProductPageView struct {
 	Limit  int
 	Offset int
 }
+
+// ProductVariantView is a variant together with the product it belongs to.
+type ProductVariantView struct {
+	ID           int64
+	ProductID    int64
+	ProductTitle string
+	Title        string
+	Price        PriceView
+	SKU          string
+	Barcode      string
+}

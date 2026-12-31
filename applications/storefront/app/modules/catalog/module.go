@@ -21,10 +21,11 @@ type Module struct {
 	deps Deps
 
 	// queries
-	productList   *handlers.ProductList
-	productDetail *handlers.ProductDetail
-	brandList     *handlers.BrandList
-	categoryList  *handlers.CategoryList
+	productList      *handlers.ProductList
+	productDetail    *handlers.ProductDetail
+	brandList        *handlers.BrandList
+	categoryList     *handlers.CategoryList
+	variantListByIDs *handlers.VariantListByIDs
 }
 
 func New(d Deps) *Module {
@@ -34,10 +35,11 @@ func New(d Deps) *Module {
 		deps: d,
 
 		// queries
-		productList:   handlers.NewProductList(source),
-		productDetail: handlers.NewProductDetail(source),
-		brandList:     handlers.NewBrandList(source),
-		categoryList:  handlers.NewCategoryList(source),
+		productList:      handlers.NewProductList(source),
+		productDetail:    handlers.NewProductDetail(source),
+		brandList:        handlers.NewBrandList(source),
+		categoryList:     handlers.NewCategoryList(source),
+		variantListByIDs: handlers.NewVariantListByIDs(source),
 	}
 }
 
@@ -49,5 +51,6 @@ func (m *Module) Register(a *appcore.App) error {
 		bus.RegisterQuery(a.Queries, m.productDetail.Handle),
 		bus.RegisterQuery(a.Queries, m.brandList.Handle),
 		bus.RegisterQuery(a.Queries, m.categoryList.Handle),
+		bus.RegisterQuery(a.Queries, m.variantListByIDs.Handle),
 	)
 }

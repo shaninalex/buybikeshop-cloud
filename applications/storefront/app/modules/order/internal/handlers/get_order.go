@@ -20,13 +20,14 @@ func NewGetOrder(source domain.OrderSource) *GetOrder {
 }
 
 func (h *GetOrder) Handle(ctx context.Context, q contract.GetOrder) (contract.OrderView, error) {
-	notFound := errs.NotFound("ORDER03", "Order not found")
 	if !publicToken.MatchString(q.PublicToken) {
-		return contract.OrderView{}, notFound
+		return contract.OrderView{}, errOrderNotFound()
 	}
 	order, err := h.source.Get(ctx, q.PublicToken)
 	if errs.KindOf(err) == errs.KindNotFound {
-		return contract.OrderView{}, notFound
+		return contract.OrderView{}, errOrderNotFound()
 	}
 	return order, err
 }
+
+func errOrderNotFound() error { return errs.NotFound("ORDER03", "Order not found") }

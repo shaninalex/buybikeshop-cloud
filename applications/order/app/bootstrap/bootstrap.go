@@ -84,7 +84,7 @@ func New(cfg Config) (inst *Instance, err error) {
 		return nil, fmt.Errorf("catalog api client: %w", err)
 	}
 
-	modules := buildModules(buildModulesDeps{log, clk, db, catalogAPI, cfg.OrderExpiryTTL})
+	modules := buildModules(buildModulesDeps{log, clk, db, catalogAPI, cfg.OrderExpiryTTL, cfg.Stripe})
 
 	for _, m := range modules {
 		if err := m.Register(app); err != nil {

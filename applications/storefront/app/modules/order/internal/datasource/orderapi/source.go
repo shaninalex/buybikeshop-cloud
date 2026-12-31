@@ -61,6 +61,7 @@ type remoteOrder struct {
 	Customer        remoteCustomer `json:"customer"`
 	ShippingAddress remoteAddress  `json:"shipping_address"`
 	CreatedAt       time.Time      `json:"created_at"`
+	ExpiresAt       time.Time      `json:"expires_at"`
 }
 
 type Source struct {
@@ -100,6 +101,16 @@ func (s *Source) Get(ctx context.Context, publicToken string) (contract.OrderVie
 	return toView(remote), nil
 }
 
+func (s *Source) StartPayment(ctx context.Context, publicToken string) (contract.PaymentStartView, error) {
+	var remote struct {
+		RedirectURL string `json:"redirect_url"`
+	}
+	if err := s.client.Post(ctx, "/orders/"+publicToken+"/payment", struct{}{}, &remote); err != nil {
+		return contract.PaymentStartView{}, err
+	}
+	return contract.PaymentStartView{RedirectURL: remote.RedirectURL}, nil
+}
+
 func toView(r remoteOrder) contract.OrderView {
 	items := make([]contract.OrderItemView, len(r.Items))
 	for i, item := range r.Items {
@@ -125,5 +136,6 @@ func toView(r remoteOrder) contract.OrderView {
 		Customer:    contract.Customer(r.Customer),
 		Address:     contract.Address(r.ShippingAddress),
 		CreatedAt:   r.CreatedAt,
+		ExpiresAt:   r.ExpiresAt,
 	}
 }

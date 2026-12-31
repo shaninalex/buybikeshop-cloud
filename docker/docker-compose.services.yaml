@@ -27,6 +27,9 @@ services:
     environment:
       DATABASE_URL: postgres://user_orders:orders-user-password@postgres:5432/bbs_main_db?sslmode=disable
       CATALOG_API_URL: http://catalog:8080/api/v1
+      STOREFRONT_URL: http://localhost:8080
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
       OTEL_TRACES_EXPORTER: otlp
       OTEL_EXPORTER_OTLP_ENDPOINT: http://tempo:4318
     ports:

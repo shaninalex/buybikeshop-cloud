@@ -1,3 +1,5 @@
 var
 
 config/config.yaml
+
+.env

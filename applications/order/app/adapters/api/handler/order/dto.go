@@ -105,3 +105,7 @@ func toOrderDTO(o contract.OrderView) orderDTO {
 		ExpiresAt:       o.ExpiresAt,
 	}
 }
+
+type paymentDTO struct {
+	RedirectURL string `json:"redirect_url"`
+}

@@ -33,7 +33,8 @@ func RegisterWebRoutes(router *httpx.Mux, resolve appcore.Resolve, log *slog.Log
 	router.Handle("POST /cart/items/{variant_id}/remove", handleActionRemoveFromCart(resolve))
 	router.Handle("POST /cart/clear", handleActionClearCart(resolve))
 	router.Handle("GET /checkout", handleCheckoutPage())
-	router.Handle("POST /checkout", handleActionCheckout())
+	router.Handle("POST /checkout", handleActionCheckout(resolve))
+	router.Handle("GET /orders/{public_token}", handleOrderPage(resolve))
 
 	router.Handle("/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, errs.NotFound("WEB01", "page not found"))

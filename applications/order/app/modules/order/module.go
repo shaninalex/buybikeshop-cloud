@@ -9,6 +9,7 @@ import (
 	"buybikeshop/libs/go/clock"
 	"buybikeshop/libs/go/database"
 	"buybikeshop/libs/go/httpclient"
+	"errors"
 	"log/slog"
 	"time"
 )
@@ -23,20 +24,27 @@ type Deps struct {
 
 type Module struct {
 	createOrder *handlers.CreateOrder
+	getOrder    *handlers.GetOrder
 }
 
 func New(d Deps) *Module {
+	orders := storage.NewOrderRepo(d.DB)
+
 	return &Module{
 		createOrder: handlers.NewCreateOrder(
-			storage.NewOrderRepo(d.DB),
+			orders,
 			catalogapi.New(d.CatalogAPI),
 			d.Clock, d.Log, d.ExpiryTTL,
 		),
+		getOrder: handlers.NewGetOrder(orders),
 	}
 }
 
 func (m *Module) Name() string { return "order" }
 
 func (m *Module) Register(a *appcore.App) error {
-	return bus.RegisterCommand(a.Commands, m.createOrder.Handle)
+	return errors.Join(
+		bus.RegisterCommand(a.Commands, m.createOrder.Handle),
+		bus.RegisterQuery(a.Queries, m.getOrder.Handle),
+	)
 }

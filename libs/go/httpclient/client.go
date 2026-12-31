@@ -143,7 +143,13 @@ func (c *Client) GetJSON(ctx context.Context, path string, query url.Values, out
 	return lastErr
 }
 
-func (c *Client) Post(ctx context.Context, path string, data any, out any) error {
+type RequestOption func(*http.Request)
+
+func WithHeader(key, value string) RequestOption {
+	return func(r *http.Request) { r.Header.Set(key, value) }
+}
+
+func (c *Client) Post(ctx context.Context, path string, data any, out any, opts ...RequestOption) error {
 	target := c.base.JoinPath(path).String()
 
 	body, err := json.Marshal(data)
@@ -156,6 +162,9 @@ func (c *Client) Post(ctx context.Context, path string, data any, out any) error
 		return errs.Platform("HTTPC01", fmt.Sprintf("POST %s: build request: %v", target, err))
 	}
 	req.Header.Set("Content-Type", "application/json")
+	for _, opt := range opts {
+		opt(req)
+	}
 
 	_, err = c.do(ctx, req, target, out, 0)
 	return err
@@ -234,6 +243,8 @@ func (c *Client) do(ctx context.Context, req *http.Request, target string, out a
 		return false, nil
 	case code == http.StatusNotFound:
 		return false, errs.NotFound("HTTPC04", fmt.Sprintf("%s %s: not found", req.Method, target))
+	case code == http.StatusConflict:
+		return false, errs.Conflict("HTTPC09", fmt.Sprintf("%s %s: conflict", req.Method, target))
 	case code == http.StatusTooManyRequests:
 		return true, errs.RateLimited("HTTPC05", fmt.Sprintf("%s %s: rate limited", req.Method, target))
 	case code >= 500:

@@ -16,6 +16,25 @@ services:
     depends_on:
       - postgres
 
+  order:
+    build:
+      context: ..
+      dockerfile: applications/order/Dockerfile
+      args:
+        VERSION: ${VERSION:-dev}
+    image: buybikeshop/order:${VERSION:-dev}
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://user_orders:orders-user-password@postgres:5432/bbs_main_db?sslmode=disable
+      CATALOG_API_URL: http://catalog:8080/api/v1
+      OTEL_TRACES_EXPORTER: otlp
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://tempo:4318
+    ports:
+      - 8082:8080
+    depends_on:
+      - postgres
+      - catalog
+
   storefront:
     build:
       context: ..
@@ -26,6 +45,7 @@ services:
     restart: unless-stopped
     environment:
       PRODUCTS_API_URL: http://catalog:8080/api/v1
+      ORDERS_API_URL: http://order:8080/api/v1
       REDIS_URL: redis://redis:6379/0
       OTEL_TRACES_EXPORTER: otlp
       OTEL_EXPORTER_OTLP_ENDPOINT: http://tempo:4318
@@ -33,4 +53,5 @@ services:
       - 8080:8080
     depends_on:
       - catalog
+      - order
       - redis

@@ -7,6 +7,7 @@ import (
 )
 
 var (
+	ErrOrderNotFound          = errors.New("order not found")
 	ErrIdempotencyKeyNotFound = errors.New("idempotency key not found")
 	ErrIdempotencyKeyTaken    = errors.New("idempotency key is already taken")
 )
@@ -25,6 +26,8 @@ type OrderRepo interface {
 	// FindByIdempotencyKey also returns the hash of the request that created the order.
 	// It returns ErrIdempotencyKeyNotFound for unknown and expired keys.
 	FindByIdempotencyKey(ctx context.Context, key string, now time.Time) (Order, string, error)
+	// FindByPublicToken returns ErrOrderNotFound for unknown tokens.
+	FindByPublicToken(ctx context.Context, token string) (Order, error)
 }
 
 type Variant struct {

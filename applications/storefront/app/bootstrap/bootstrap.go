@@ -71,6 +71,18 @@ func New(cfg Config) (inst *Instance, err error) {
 		return nil, fmt.Errorf("products api client: %w", err)
 	}
 
+	ordersAPI, err := httpclient.New(httpclient.Config{
+		BaseURL:        cfg.OrderAPI.BaseURL,
+		Timeout:        cfg.OrderAPI.Timeout,
+		Retries:        cfg.OrderAPI.Retries,
+		UserAgent:      "buybikeshop/applications/storefront",
+		MeterProvider:  mp,
+		TracerProvider: tp,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("orders api client: %w", err)
+	}
+
 	redisCfg := cfg.Redis
 	redisCfg.MeterProvider = mp
 	redisCfg.TracerProvider = tp
@@ -84,7 +96,7 @@ func New(cfg Config) (inst *Instance, err error) {
 		}
 	}()
 
-	modules, err := buildModules(buildModulesDeps{log, clk, productsAPI, redisClient})
+	modules, err := buildModules(buildModulesDeps{log, clk, productsAPI, ordersAPI, redisClient})
 	if err != nil {
 		panic(err)
 	}

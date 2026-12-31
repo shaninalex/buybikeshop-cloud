@@ -111,33 +111,64 @@ func (s *OrderRepo) insertKey(ctx context.Context, orderID int64, key domain.Ide
 	return nil
 }
 
+const orderColumns = `o.id, o.number, o.public_token, o.status, o.email, o.full_name, o.phone,
+	o.ship_country, o.ship_city, o.ship_postcode, o.ship_line1, o.ship_line2,
+	o.currency, o.subtotal_minor, o.shipping_minor, o.total_minor, o.created_at, o.expires_at`
+
+// orderFields lists scan targets in the order of orderColumns.
+func orderFields(o *domain.Order) []any {
+	return []any{
+		&o.ID, &o.Number, &o.PublicToken, &o.Status, &o.Customer.Email, &o.Customer.FullName, &o.Customer.Phone,
+		&o.Address.Country, &o.Address.City, &o.Address.Postcode, &o.Address.Line1, &o.Address.Line2,
+		&o.Currency, &o.SubtotalMinor, &o.ShippingMinor, &o.TotalMinor, &o.CreatedAt, &o.ExpiresAt,
+	}
+}
+
 func (s *OrderRepo) FindByIdempotencyKey(ctx context.Context, key string, now time.Time) (domain.Order, string, error) {
 	var (
 		o    domain.Order
 		hash string
 	)
 	err := s.db.From(ctx).QueryRow(ctx, `
-		SELECT k.request_hash, o.id, o.number, o.public_token, o.status, o.email, o.full_name, o.phone,
-			o.ship_country, o.ship_city, o.ship_postcode, o.ship_line1, o.ship_line2,
-			o.currency, o.subtotal_minor, o.shipping_minor, o.total_minor, o.created_at, o.expires_at
+		SELECT k.request_hash, `+orderColumns+`
 		FROM orders.idempotency_keys k
 		JOIN orders.orders o ON o.id = k.order_id
 		WHERE k.key = $1 AND k.expires_at > $2`, key, now,
-	).Scan(&hash, &o.ID, &o.Number, &o.PublicToken, &o.Status, &o.Customer.Email, &o.Customer.FullName, &o.Customer.Phone,
-		&o.Address.Country, &o.Address.City, &o.Address.Postcode, &o.Address.Line1, &o.Address.Line2,
-		&o.Currency, &o.SubtotalMinor, &o.ShippingMinor, &o.TotalMinor, &o.CreatedAt, &o.ExpiresAt)
+	).Scan(append([]any{&hash}, orderFields(&o)...)...)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return domain.Order{}, "", domain.ErrIdempotencyKeyNotFound
 	}
 	if err != nil {
 		return domain.Order{}, "", fmt.Errorf("find order by idempotency key: %w", err)
 	}
-	o.CreatedAt, o.ExpiresAt = o.CreatedAt.UTC(), o.ExpiresAt.UTC()
+	o, err = s.complete(ctx, o)
+	return o, hash, err
+}
 
-	if o.Items, err = s.listItems(ctx, o.ID); err != nil {
-		return domain.Order{}, "", err
+func (s *OrderRepo) FindByPublicToken(ctx context.Context, token string) (domain.Order, error) {
+	var o domain.Order
+	err := s.db.From(ctx).QueryRow(ctx, `
+		SELECT `+orderColumns+`
+		FROM orders.orders o
+		WHERE o.public_token = $1`, token,
+	).Scan(orderFields(&o)...)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.Order{}, domain.ErrOrderNotFound
 	}
-	return o, hash, nil
+	if err != nil {
+		return domain.Order{}, fmt.Errorf("find order by public token: %w", err)
+	}
+	return s.complete(ctx, o)
+}
+
+func (s *OrderRepo) complete(ctx context.Context, o domain.Order) (domain.Order, error) {
+	items, err := s.listItems(ctx, o.ID)
+	if err != nil {
+		return domain.Order{}, err
+	}
+	o.Items = items
+	o.CreatedAt, o.ExpiresAt = o.CreatedAt.UTC(), o.ExpiresAt.UTC()
+	return o, nil
 }
 
 func (s *OrderRepo) listItems(ctx context.Context, orderID int64) ([]domain.Item, error) {

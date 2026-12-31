@@ -3,6 +3,7 @@ package bootstrap
 import (
 	"buybikeshop/applications/storefront/app/modules/cart"
 	"buybikeshop/applications/storefront/app/modules/catalog"
+	"buybikeshop/applications/storefront/app/modules/order"
 	"buybikeshop/libs/go/appcore"
 	"buybikeshop/libs/go/clock"
 	"buybikeshop/libs/go/httpclient"
@@ -15,6 +16,7 @@ type buildModulesDeps struct {
 	Log         *slog.Logger
 	Clock       clock.Clock
 	ProductsAPI *httpclient.Client
+	OrdersAPI   *httpclient.Client
 	Redis       *redis.Client
 }
 
@@ -34,6 +36,7 @@ func buildModules(d buildModulesDeps) ([]appcore.Module, error) {
 	modules := []appcore.Module{
 		catalogModule,
 		cartModule,
+		order.New(order.Deps{OrdersAPI: d.OrdersAPI}),
 	}
 
 	return modules, nil

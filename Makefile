@@ -4,6 +4,7 @@ DB_URL ?= postgres://bbs_root:bbs_root_password@localhost:5432/bbs_main_db?sslmo
 CATALOG_DB_URL ?= postgres://user_catalog:catalog-user-password@localhost:5432/bbs_main_db?sslmode=disable
 ORDER_DB_URL ?= postgres://user_orders:orders-user-password@localhost:5432/bbs_main_db?sslmode=disable
 PRODUCTS_API_URL ?= http://localhost:8081/api/v1
+ORDERS_API_URL ?= http://localhost:8082/api/v1
 REDIS_URL ?= redis://localhost:6379/0
 VERSION ?= dev
 
@@ -89,10 +90,18 @@ order_run:
 order_test:
 	go test ./applications/order/...
 
+order_image:
+	docker build \
+		-f applications/order/Dockerfile \
+		--build-arg VERSION=$(VERSION) \
+		-t shanart/order:$(VERSION) \
+		.
+
 # ---------- storefront ----------
 #http://localhost:8081/api/v1
 storefront_run:
 	PRODUCTS_API_URL="$(PRODUCTS_API_URL)" \
+	ORDERS_API_URL="$(ORDERS_API_URL)" \
 	REDIS_URL="$(REDIS_URL)" \
 	ADMIN_ADDR=:9092\
 		go run ./applications/storefront/app serve
@@ -124,6 +133,6 @@ k8s_storefront:
 .PHONY: migrate_create migrate_up infra_start infra_clear infra_stop \
 	test lint templ_generate \
 	catalog_run catalog_test catalog_docs catalog_image \
-	order_run order_test \
+	order_run order_test order_image \
 	storefront_run storefront_test storefront_image \
 	k8s_apply k8s_delete k8s_storefront

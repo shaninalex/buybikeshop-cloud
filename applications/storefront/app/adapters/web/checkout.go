@@ -4,7 +4,12 @@ import (
 	"buybikeshop/applications/storefront/app/adapters/web/dto"
 	"buybikeshop/applications/storefront/app/adapters/web/templates/pages"
 	"buybikeshop/applications/storefront/app/adapters/web/viewdata"
+	cartmodule "buybikeshop/applications/storefront/app/modules/cart/contract"
+	order "buybikeshop/applications/storefront/app/modules/order/contract"
+	"buybikeshop/libs/go/appcore"
+	"buybikeshop/libs/go/httpx"
 	"errors"
+	"log/slog"
 	"net/http"
 	"strings"
 )
@@ -15,7 +20,7 @@ func handleCheckoutPage() http.HandlerFunc {
 	})
 }
 
-func handleActionCheckout() http.HandlerFunc {
+func handleActionCheckout(resolve appcore.Resolve) http.HandlerFunc {
 	return withCheckoutCart(func(w http.ResponseWriter, r *http.Request, cart dto.CartDTO) {
 		page := dto.CheckoutPage{Cart: cart, Form: parseCheckoutForm(r)}
 		if err := page.Form.Validate(); err != nil {
@@ -27,10 +32,46 @@ func handleActionCheckout() http.HandlerFunc {
 			return
 		}
 
-		// TODO: create the order via the order service, clear the cart, redirect to /orders/{public_token}.
-		page.Message = "Online ordering is not available yet. No order was placed and your cart is unchanged."
-		render(w, r, http.StatusServiceUnavailable, pages.Checkout(page))
+		app := resolve()
+		placed, err := order.ExecPlaceOrder(r.Context(), app, toPlaceOrder(cartID(r), cart, page.Form))
+		if err != nil {
+			status := httpx.StatusFromError(err)
+			page.Message = err.Error()
+			if status >= http.StatusInternalServerError {
+				slog.ErrorContext(r.Context(), "place order failed", "error", err)
+				page.Message = "We could not confirm your order. Please submit it again: it will not be placed twice."
+			}
+			render(w, r, status, pages.Checkout(page))
+			return
+		}
+
+		if _, err := cartmodule.ExecClearCart(r.Context(), app, cartmodule.ClearCart{CartID: cartID(r)}); err != nil {
+			slog.ErrorContext(r.Context(), "clear cart after order failed", "error", err)
+		}
+		// The next cart needs a new id: the idempotency key depends on it, so buying
+		// the same items again would return this order.
+		expireCartCookie(w)
+		http.Redirect(w, r, "/orders/"+placed.PublicToken, http.StatusSeeOther)
 	})
+}
+
+func toPlaceOrder(cartID string, cart dto.CartDTO, form dto.CheckoutForm) order.PlaceOrder {
+	lines := make([]order.OrderLine, len(cart.Items))
+	for i, item := range cart.Items {
+		lines[i] = order.OrderLine{VariantID: item.Variant.ID, Quantity: item.Quantity}
+	}
+	return order.PlaceOrder{
+		CartID:   cartID,
+		Lines:    lines,
+		Customer: order.Customer{Email: form.Email, FullName: form.FullName, Phone: form.Phone},
+		Address: order.Address{
+			Country:  form.Country,
+			City:     form.City,
+			Postcode: form.Postcode,
+			Line1:    form.Line1,
+			Line2:    form.Line2,
+		},
+	}
 }
 
 // withCheckoutCart sends visitors with an empty cart back to the cart page.

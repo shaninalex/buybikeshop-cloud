@@ -1,21 +1,42 @@
 package order
 
 import (
-	"buybikeshop/libs/go/database"
+	"buybikeshop/applications/order/app/modules/order/internal/handlers"
+	"buybikeshop/applications/order/app/modules/order/internal/infra/catalogapi"
+	"buybikeshop/applications/order/app/modules/order/internal/infra/storage"
+	"buybikeshop/libs/go/appcore"
+	"buybikeshop/libs/go/appcore/bus"
 	"buybikeshop/libs/go/clock"
+	"buybikeshop/libs/go/database"
+	"buybikeshop/libs/go/httpclient"
 	"log/slog"
+	"time"
 )
 
 type Deps struct {
-	DB    *database.DB
-	Log   *slog.Logger
-	Clock clock.Clock
+	DB         *database.DB
+	Log        *slog.Logger
+	Clock      clock.Clock
+	CatalogAPI *httpclient.Client
+	ExpiryTTL  time.Duration
 }
 
 type Module struct {
-	debs Deps
+	createOrder *handlers.CreateOrder
 }
 
-func New() (*Module, error) {
-	return nil, nil
+func New(d Deps) *Module {
+	return &Module{
+		createOrder: handlers.NewCreateOrder(
+			storage.NewOrderRepo(d.DB),
+			catalogapi.New(d.CatalogAPI),
+			d.Clock, d.Log, d.ExpiryTTL,
+		),
+	}
+}
+
+func (m *Module) Name() string { return "order" }
+
+func (m *Module) Register(a *appcore.App) error {
+	return bus.RegisterCommand(a.Commands, m.createOrder.Handle)
 }

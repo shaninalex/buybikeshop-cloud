@@ -1,0 +1,44 @@
+package contract
+
+import (
+	"buybikeshop/libs/go/appcore"
+	"buybikeshop/libs/go/appcore/bus"
+	"context"
+)
+
+type OrderLine struct {
+	VariantID int64
+	Quantity  int
+}
+
+type Customer struct {
+	Email    string
+	FullName string
+	Phone    string
+}
+
+type Address struct {
+	Country  string // ISO 3166-1 alpha-2
+	City     string
+	Postcode string
+	Line1    string
+	Line2    string
+}
+
+type CreateOrder struct {
+	bus.Returns[CreateOrderResult]
+
+	IdempotencyKey  string
+	Lines           []OrderLine
+	Customer        Customer
+	ShippingAddress Address
+}
+
+type CreateOrderResult struct {
+	Order   OrderView
+	Created bool // false - the order was created earlier with the same idempotency key
+}
+
+func ExecCreateOrder(ctx context.Context, a *appcore.App, cmd CreateOrder) (CreateOrderResult, error) {
+	return bus.Execute(ctx, a.Commands, cmd)
+}

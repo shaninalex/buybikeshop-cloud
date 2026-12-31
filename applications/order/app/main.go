@@ -1,7 +1,10 @@
 package main
 
-import "fmt"
+import (
+	"buybikeshop/applications/order/app/bootstrap"
+	"os"
+)
 
 func main() {
-	fmt.Println("Order service")
+	os.Exit(bootstrap.RunCLI())
 }

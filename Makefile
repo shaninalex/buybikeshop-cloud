@@ -90,6 +90,12 @@ order_run:
 order_test:
 	go test ./applications/order/...
 
+ORDER_DOCS_PORT ?= 8091
+order_docs:
+	@echo "Order API docs: http://localhost:$(ORDER_DOCS_PORT)"
+	python3 -m http.server $(ORDER_DOCS_PORT) --bind 127.0.0.1 \
+		--directory $(PROJECT_ROOT)/applications/order/docs
+
 order_image:
 	docker build \
 		-f applications/order/Dockerfile \
@@ -133,6 +139,6 @@ k8s_storefront:
 .PHONY: migrate_create migrate_up infra_start infra_clear infra_stop \
 	test lint templ_generate \
 	catalog_run catalog_test catalog_docs catalog_image \
-	order_run order_test order_image \
+	order_run order_test order_docs order_image \
 	storefront_run storefront_test storefront_image \
 	k8s_apply k8s_delete k8s_storefront

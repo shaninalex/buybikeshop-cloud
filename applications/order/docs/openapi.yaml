@@ -1,0 +1,239 @@
+openapi: 3.1.0
+info:
+  title: BuyBikeShop Order API
+  version: 1.0.0
+  description: |
+    Guest orders: creation and lookup by an unguessable public token.
+
+    Prices are always taken from the catalog service, never from the caller. Items keep a snapshot
+    of titles, SKU and prices, so later catalog changes do not affect placed orders.
+
+    Errors are returned as `{"error": "..."}`. Details of `500` and `502` are only logged, never returned.
+servers:
+  - url: http://localhost:8082/api/v1
+    description: local (`make order_run`)
+
+tags:
+  - name: orders
+
+paths:
+  /orders:
+    post:
+      tags: [orders]
+      operationId: createOrder
+      summary: Create an order
+      description: |
+        Safe to retry with the same `Idempotency-Key`: a repeated request returns the order created
+        by the first one. Keys are kept for 24 hours.
+
+        Requests are compared after trimming text, merging repeated variants and sorting items,
+        so the order of items does not matter.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Printable ASCII, unique per order.
+          schema: {type: string, minLength: 8, maxLength: 128}
+          example: 3f1c9a52-7a0e-4d0c-9a57-0c6f1f0f4b11
+      requestBody:
+        required: true
+        description: JSON up to 64 KiB. Unknown fields are rejected.
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateOrder'}
+      responses:
+        '201':
+          description: Order created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Order'}
+        '200':
+          description: The order was already created with this key
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Order'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '502': {$ref: '#/components/responses/CatalogUnavailable'}
+
+  /orders/{public_token}:
+    get:
+      tags: [orders]
+      operationId: getOrder
+      summary: Order by its public token
+      description: The token alone gives access to the customer's personal data, so treat it as a secret.
+      parameters:
+        - name: public_token
+          in: path
+          required: true
+          description: A malformed token returns `404`, like an unknown one.
+          schema: {$ref: '#/components/schemas/PublicToken'}
+      responses:
+        '200':
+          description: Order
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Order'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/InternalError'}
+
+components:
+  schemas:
+    PublicToken:
+      type: string
+      pattern: '^[A-Za-z0-9_-]{43}$'
+      example: 53LMAwR4C_sBRFxar08fVJH8WmY6A1gF2jjI1g5if1U
+
+    CreateOrder:
+      type: object
+      required: [items, customer, shipping_address]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          description: Repeated variants are merged; the limits apply to the merged items.
+          minItems: 1
+          maxItems: 50
+          items: {$ref: '#/components/schemas/CreateOrderItem'}
+        customer: {$ref: '#/components/schemas/Customer'}
+        shipping_address: {$ref: '#/components/schemas/Address'}
+
+    CreateOrderItem:
+      type: object
+      required: [variant_id, qty]
+      additionalProperties: false
+      properties:
+        variant_id: {type: integer, format: int64, minimum: 1, example: 1}
+        qty: {type: integer, minimum: 1, maximum: 99, example: 2}
+
+    Customer:
+      type: object
+      required: [email, full_name]
+      additionalProperties: false
+      properties:
+        email: {type: string, format: email, maxLength: 254, example: rider@example.com}
+        full_name: {type: string, minLength: 1, maxLength: 200, example: Alex Rider}
+        phone:
+          type: string
+          description: Optional, 7 to 15 digits. Empty in responses when not given.
+          maxLength: 32
+          example: +380 44 123 45 67
+
+    Address:
+      type: object
+      required: [country, city, postcode, line1]
+      additionalProperties: false
+      properties:
+        country:
+          type: string
+          description: ISO 3166-1 alpha-2 code.
+          pattern: '^[A-Z]{2}$'
+          example: UA
+        city: {type: string, minLength: 1, maxLength: 100, example: Kyiv}
+        postcode: {type: string, minLength: 1, maxLength: 16, example: '01001'}
+        line1: {type: string, minLength: 1, maxLength: 200, example: Main St 1}
+        line2:
+          type: string
+          description: Optional. Empty in responses when not given.
+          maxLength: 200
+          example: Apt 5
+
+    Price:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount:
+          type: string
+          pattern: '^\d+\.\d{2}$'
+          description: Decimal string, so clients do not lose precision on floats.
+          example: '2598.00'
+        currency:
+          type: string
+          description: ISO 4217 code. Only EUR is supported.
+          enum: [EUR]
+          example: EUR
+
+    OrderItem:
+      type: object
+      description: Snapshot of the variant at purchase time.
+      required: [variant_id, product_id, product_title, variant_title, qty, unit_price, line_total]
+      properties:
+        variant_id: {type: integer, format: int64, example: 1}
+        product_id: {type: integer, format: int64, example: 1}
+        product_title: {type: string, example: Cube Hyde Race}
+        variant_title: {type: string, example: 'Size M, Grey'}
+        sku:
+          type: string
+          description: Omitted when empty.
+          example: CUBE-HYDR-M-GR
+        qty: {type: integer, example: 2}
+        unit_price: {$ref: '#/components/schemas/Price'}
+        line_total: {$ref: '#/components/schemas/Price'}
+
+    Order:
+      type: object
+      required: [number, public_token, status, items, subtotal, shipping, total, customer, shipping_address, created_at, expires_at]
+      properties:
+        number:
+          type: string
+          description: Human-readable order number.
+          pattern: '^BBS-\d{4}-\d{6,}$'
+          example: BBS-2026-000001
+        public_token: {$ref: '#/components/schemas/PublicToken'}
+        status:
+          type: string
+          description: New orders wait for payment. More statuses will be added with payments.
+          enum: [pending_payment]
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/OrderItem'}
+        subtotal: {$ref: '#/components/schemas/Price'}
+        shipping: {$ref: '#/components/schemas/Price'}
+        total: {$ref: '#/components/schemas/Price'}
+        customer: {$ref: '#/components/schemas/Customer'}
+        shipping_address: {$ref: '#/components/schemas/Address'}
+        created_at: {type: string, format: date-time, example: '2026-12-31T11:47:29.337214Z'}
+        expires_at:
+          type: string
+          format: date-time
+          description: Payment deadline.
+          example: '2026-12-31T12:17:29.337214Z'
+
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: {type: string}
+
+  responses:
+    BadRequest:
+      description: Missing idempotency key, malformed body, invalid field or unknown variant
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {error: 'city: cannot be blank; items: cannot be blank.'}
+    NotFound:
+      description: Order not found
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {error: order not found}
+    Conflict:
+      description: The idempotency key was already used for a different order
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {error: idempotency key was already used for a different order}
+    InternalError:
+      description: Internal error, details are only logged
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {error: Internal Server Error}
+    CatalogUnavailable:
+      description: Prices could not be loaded from the catalog. Retry with the same key.
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {error: 'catalog is unavailable, try again later'}

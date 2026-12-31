@@ -14,3 +14,7 @@ type BrandSource interface {
 type CategorySource interface {
 	ListCategories(ctx context.Context) ([]Category, error)
 }
+
+type VariantSource interface {
+	ListVariantsByIDs(ctx context.Context, ids []int64) ([]ProductVariant, error)
+}

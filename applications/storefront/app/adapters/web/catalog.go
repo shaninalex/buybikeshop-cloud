@@ -7,12 +7,11 @@ import (
 	"buybikeshop/libs/go/appcore"
 	"buybikeshop/libs/go/errs"
 	"buybikeshop/libs/go/httpx"
-	"log/slog"
 	"net/http"
 	"strings"
 )
 
-func handleCatalogPage(resolve appcore.Resolve, log *slog.Logger) http.HandlerFunc {
+func handleCatalogPage(resolve appcore.Resolve) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		filter, err := parseCatalogFilter(r)
 		if err != nil {
@@ -43,7 +42,6 @@ func handleCatalogPage(resolve appcore.Resolve, log *slog.Logger) http.HandlerFu
 			return
 		}
 
-		getCart(r, app, log)
 		page := dto.ToCatalogPage(filter, pageSize, products, brands, categories)
 		render(w, r, http.StatusOK, pages.Home(page))
 	}

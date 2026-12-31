@@ -2,6 +2,7 @@ package web
 
 import (
 	"buybikeshop/applications/storefront/app/adapters/web/templates/pages"
+	"buybikeshop/applications/storefront/app/adapters/web/viewdata"
 	"buybikeshop/applications/storefront/app/modules/cart/contract"
 	"buybikeshop/libs/go/appcore"
 	"buybikeshop/libs/go/errs"
@@ -10,9 +11,14 @@ import (
 	"strconv"
 )
 
-func handleCartPage(resolve appcore.Resolve) http.HandlerFunc {
+func handleCartPage() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		render(w, r, http.StatusOK, pages.Cart())
+		cart, err := viewdata.Cart(r.Context())
+		if err != nil {
+			fail(w, r, err)
+			return
+		}
+		render(w, r, http.StatusOK, pages.Cart(cart))
 	}
 }
 
@@ -30,7 +36,7 @@ func handleActionAddToCart(resolve appcore.Resolve, log *slog.Logger) http.Handl
 		}
 
 		var cartID string
-		if c, err := r.Cookie("cart_session_key"); err == nil {
+		if c, err := r.Cookie(viewdata.CartCookie); err == nil {
 			cartID = c.Value
 		}
 
@@ -44,7 +50,7 @@ func handleActionAddToCart(resolve appcore.Resolve, log *slog.Logger) http.Handl
 		}
 
 		http.SetCookie(w, &http.Cookie{
-			Name:     "cart_session_key",
+			Name:     viewdata.CartCookie,
 			Value:    cart.CartID,
 			Path:     "/",
 			MaxAge:   7 * 24 * 60 * 60,

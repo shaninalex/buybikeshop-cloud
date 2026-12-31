@@ -3,6 +3,7 @@ package pages
 import (
 	"buybikeshop/applications/storefront/app/adapters/web/dto"
 	"buybikeshop/applications/storefront/app/adapters/web/templates/layouts"
+	"strconv"
 )
 
 // Product renders the page with the given variant selected; a zero variant means the product has none.
@@ -41,6 +42,11 @@ templ Product(p dto.ProductDTO, selected dto.VariantDTO) {
 						}
 					</nav>
 					<div class="text-sm fg-3 mt-3">SKU: { selected.SKU }</div>
+					<form method="post" action="/cart/items" class="d-flex gap-2 mt-4">
+						<input type="hidden" name="variant_id" value={ strconv.FormatInt(selected.ID, 10) }/>
+						<input type="number" name="quantity" value="1" min="1" max="99" required class="form-control w-5" aria-label="Quantity"/>
+						<button type="submit" class="btn-solid theme-primary">Add to cart</button>
+					</form>
 				}
 			</div>
 		</div>

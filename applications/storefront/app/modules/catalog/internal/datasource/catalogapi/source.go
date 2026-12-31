@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/url"
 	"strconv"
+	"strings"
 	"time"
 
 	"buybikeshop/applications/storefront/app/modules/catalog/internal/domain"
@@ -36,6 +37,16 @@ type remoteVariant struct {
 	UpdatedAt time.Time   `json:"updated_at"`
 }
 
+type remoteProductVariant struct {
+	ID           int64       `json:"id"`
+	ProductID    int64       `json:"product_id"`
+	ProductTitle string      `json:"product_title"`
+	Title        string      `json:"title"`
+	Price        remotePrice `json:"price"`
+	SKU          string      `json:"sku"`
+	Barcode      string      `json:"barcode"`
+}
+
 type remoteProduct struct {
 	ID               int64           `json:"id"`
 	Title            string          `json:"title"`
@@ -61,6 +72,7 @@ var (
 	_ domain.ProductSource  = (*Source)(nil)
 	_ domain.BrandSource    = (*Source)(nil)
 	_ domain.CategorySource = (*Source)(nil)
+	_ domain.VariantSource  = (*Source)(nil)
 )
 
 func New(client *httpclient.Client) *Source {
@@ -156,4 +168,30 @@ func (s *Source) ListCategories(ctx context.Context) ([]domain.Category, error) 
 		categories[i] = domain.Category{ID: r.ID, Title: r.Title, ParentID: r.ParentID}
 	}
 	return categories, nil
+}
+
+func (s *Source) ListVariantsByIDs(ctx context.Context, ids []int64) ([]domain.ProductVariant, error) {
+	parts := make([]string, len(ids))
+	for i, id := range ids {
+		parts[i] = strconv.FormatInt(id, 10)
+	}
+
+	var remote []remoteProductVariant
+	if err := s.client.GetJSON(ctx, "/variants", url.Values{"ids": {strings.Join(parts, ",")}}, &remote); err != nil {
+		return nil, err
+	}
+
+	variants := make([]domain.ProductVariant, len(remote))
+	for i, r := range remote {
+		variants[i] = domain.ProductVariant{
+			ID:           r.ID,
+			ProductID:    r.ProductID,
+			ProductTitle: r.ProductTitle,
+			Title:        r.Title,
+			Price:        domain.Price{Amount: r.Price.Amount, Currency: r.Price.Currency},
+			SKU:          r.SKU,
+			Barcode:      r.Barcode,
+		}
+	}
+	return variants, nil
 }

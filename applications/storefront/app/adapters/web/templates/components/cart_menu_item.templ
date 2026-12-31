@@ -6,7 +6,7 @@ import (
 )
 
 templ CartMenuItem(item dto.CartItemDTO) {
-	<a href={ item.Product.URL() } class="menu-item">
+	<a href={ item.Product.VariantURL(item.Variant) } class="menu-item">
 		<img src={ item.Product.Image } class="w-3 ratio-1x1 object-fit-cover rounded-2 border flex-shrink-0" alt=""/>
 		<span class="flex-grow-1 min-w-0">
 			<span class="d-block fw-semibold text-truncate">{ item.Product.Title }</span>

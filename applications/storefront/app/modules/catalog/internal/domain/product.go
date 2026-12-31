@@ -52,3 +52,13 @@ type ProductPage struct {
 	Items []Product
 	Total int
 }
+
+type ProductVariant struct {
+	ID           int64
+	ProductID    int64
+	ProductTitle string
+	Title        string
+	Price        Price
+	SKU          string
+	Barcode      string
+}

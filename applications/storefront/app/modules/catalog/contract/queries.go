@@ -43,3 +43,13 @@ type CategoryList struct {
 func AskCategoryList(ctx context.Context, a *appcore.App, q CategoryList) ([]CategoryView, error) {
 	return bus.Ask(ctx, a.Queries, q)
 }
+
+// VariantListByIDs omits unknown ids from the result.
+type VariantListByIDs struct {
+	bus.Returns[[]ProductVariantView]
+	IDs []int64
+}
+
+func AskVariantListByIDs(ctx context.Context, a *appcore.App, q VariantListByIDs) ([]ProductVariantView, error) {
+	return bus.Ask(ctx, a.Queries, q)
+}

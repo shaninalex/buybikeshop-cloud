@@ -1,12 +1,14 @@
 package widgets
 
 import (
-	"buybikeshop/applications/storefront/app/adapters/web/dto"
 	"buybikeshop/applications/storefront/app/adapters/web/templates/components"
+	"buybikeshop/applications/storefront/app/adapters/web/viewdata"
 	"strconv"
 )
 
-templ CartMenu(cart dto.CartDTO) {
+// CartMenu loads its own data. A failure degrades the widget, not the page.
+templ CartMenu() {
+	{{ cart, err := viewdata.Cart(ctx) }}
 	<div class="ms-auto">
 		<button
 			type="button"
@@ -25,7 +27,9 @@ templ CartMenu(cart dto.CartDTO) {
 			}
 		</button>
 		<div class="menu" style="--bs-menu-min-width: 22rem">
-			if len(cart.Items) == 0 {
+			if err != nil {
+				<div class="p-3 text-center fg-3">Cart is temporarily unavailable</div>
+			} else if len(cart.Items) == 0 {
 				<div class="p-3 text-center fg-3">Your cart is empty</div>
 			} else {
 				for _, item := range cart.Items {

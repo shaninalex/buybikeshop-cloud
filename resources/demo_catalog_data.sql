@@ -3,7 +3,7 @@
 
 BEGIN;
 
-INSERT INTO catalog.store_brands (title)
+INSERT INTO catalog.brands (title)
 VALUES ('Cube'),
        ('Trek'),
        ('Specialized'),
@@ -14,25 +14,25 @@ VALUES ('Cube'),
 ON CONFLICT (title) DO NOTHING;
 
 -- top level categories
-INSERT INTO catalog.store_categories (title)
+INSERT INTO catalog.categories (title)
 VALUES ('Bikes'),
        ('Components'),
        ('Accessories')
 ON CONFLICT (title) DO NOTHING;
 
 -- subcategories
-INSERT INTO catalog.store_categories (title, parent_id)
-VALUES ('Mountain', (SELECT id FROM catalog.store_categories WHERE title = 'Bikes')),
-       ('Road', (SELECT id FROM catalog.store_categories WHERE title = 'Bikes')),
-       ('Gravel', (SELECT id FROM catalog.store_categories WHERE title = 'Bikes')),
-       ('City', (SELECT id FROM catalog.store_categories WHERE title = 'Bikes')),
-       ('E-Bikes', (SELECT id FROM catalog.store_categories WHERE title = 'Bikes')),
-       ('Drivetrain', (SELECT id FROM catalog.store_categories WHERE title = 'Components')),
-       ('Brakes', (SELECT id FROM catalog.store_categories WHERE title = 'Components')),
-       ('Helmets', (SELECT id FROM catalog.store_categories WHERE title = 'Accessories'))
+INSERT INTO catalog.categories (title, parent_id)
+VALUES ('Mountain', (SELECT id FROM catalog.categories WHERE title = 'Bikes')),
+       ('Road', (SELECT id FROM catalog.categories WHERE title = 'Bikes')),
+       ('Gravel', (SELECT id FROM catalog.categories WHERE title = 'Bikes')),
+       ('City', (SELECT id FROM catalog.categories WHERE title = 'Bikes')),
+       ('E-Bikes', (SELECT id FROM catalog.categories WHERE title = 'Bikes')),
+       ('Drivetrain', (SELECT id FROM catalog.categories WHERE title = 'Components')),
+       ('Brakes', (SELECT id FROM catalog.categories WHERE title = 'Components')),
+       ('Helmets', (SELECT id FROM catalog.categories WHERE title = 'Accessories'))
 ON CONFLICT (title) DO NOTHING;
 
-INSERT INTO catalog.store_products (title, category_id, brand_id, short_description, description)
+INSERT INTO catalog.products (title, category_id, brand_id, short_description, description)
 SELECT p.title, c.id, b.id, p.short_description, p.description
 FROM (VALUES ('Cube Reaction C:62 Pro', 'Mountain', 'Cube',
               'Carbon hardtail for cross-country racing.',
@@ -65,11 +65,11 @@ FROM (VALUES ('Cube Reaction C:62 Pro', 'Mountain', 'Cube',
               'Premium road helmet with MIPS.',
               'Spherical technology with MIPS for rotational impact protection and excellent ventilation.'))
          AS p(title, category, brand, short_description, description)
-         JOIN catalog.store_categories c ON c.title = p.category
-         JOIN catalog.store_brands b ON b.title = p.brand
+         JOIN catalog.categories c ON c.title = p.category
+         JOIN catalog.brands b ON b.title = p.brand
 ON CONFLICT (title) DO NOTHING;
 
-INSERT INTO catalog.store_product_variants (product_id, title, price, currency, sku, barcode)
+INSERT INTO catalog.product_variants (product_id, title, price, currency, sku, barcode)
 SELECT pr.id, v.title, v.price, 'EUR', v.sku, v.barcode
 FROM (VALUES ('Cube Reaction C:62 Pro', 'Size S', 2199.00, 'CUBE-RC62P-S', '4054793000011'),
              ('Cube Reaction C:62 Pro', 'Size M', 2199.00, 'CUBE-RC62P-M', '4054793000028'),
@@ -100,13 +100,13 @@ FROM (VALUES ('Cube Reaction C:62 Pro', 'Size S', 2199.00, 'CUBE-RC62P-S', '4054
              ('Giro Aether Spherical MIPS', 'Size M, Matte Black', 299.95, 'GIRO-AETH-M-BK', '0768686000035'),
              ('Giro Aether Spherical MIPS', 'Size L, Matte Black', 299.95, 'GIRO-AETH-L-BK', '0768686000042'))
          AS v(product, title, price, sku, barcode)
-         JOIN catalog.store_products pr ON pr.title = v.product
+         JOIN catalog.products pr ON pr.title = v.product
 ON CONFLICT (sku) DO NOTHING;
 
 -- Extra products, mostly to have enough rows for pagination.
 -- Variants are generated from the sizes array: sku = <prefix>-<size>, barcode = 20<n><size index>.
 
-INSERT INTO catalog.store_brands (title)
+INSERT INTO catalog.brands (title)
 VALUES ('Scott'),
        ('Santa Cruz'),
        ('Orbea'),
@@ -119,10 +119,10 @@ VALUES ('Scott'),
        ('Lezyne')
 ON CONFLICT (title) DO NOTHING;
 
-INSERT INTO catalog.store_categories (title, parent_id)
-VALUES ('Suspension', (SELECT id FROM catalog.store_categories WHERE title = 'Components')),
-       ('Tyres', (SELECT id FROM catalog.store_categories WHERE title = 'Components')),
-       ('Lights', (SELECT id FROM catalog.store_categories WHERE title = 'Accessories'))
+INSERT INTO catalog.categories (title, parent_id)
+VALUES ('Suspension', (SELECT id FROM catalog.categories WHERE title = 'Components')),
+       ('Tyres', (SELECT id FROM catalog.categories WHERE title = 'Components')),
+       ('Lights', (SELECT id FROM catalog.categories WHERE title = 'Accessories'))
 ON CONFLICT (title) DO NOTHING;
 
 CREATE TEMPORARY TABLE demo_extra_products ON COMMIT DROP AS
@@ -249,15 +249,15 @@ FROM (VALUES (1, 'Scott Spark 960', 'Mountain', 'Scott', 'SCOTT-SPK960', 2799.00
               '1400 lumen output, multiple modes and up to 64 hours of runtime.'))
          AS p(n, title, category, brand, sku_prefix, price, sizes, short_description, description);
 
-INSERT INTO catalog.store_products (title, category_id, brand_id, short_description, description)
+INSERT INTO catalog.products (title, category_id, brand_id, short_description, description)
 SELECT p.title, c.id, b.id, p.short_description, p.description
 FROM demo_extra_products p
-         JOIN catalog.store_categories c ON c.title = p.category
-         JOIN catalog.store_brands b ON b.title = p.brand
+         JOIN catalog.categories c ON c.title = p.category
+         JOIN catalog.brands b ON b.title = p.brand
 ORDER BY p.n
 ON CONFLICT (title) DO NOTHING;
 
-INSERT INTO catalog.store_product_variants (product_id, title, price, currency, sku, barcode)
+INSERT INTO catalog.product_variants (product_id, title, price, currency, sku, barcode)
 SELECT pr.id,
        s.size,
        p.price,
@@ -266,7 +266,7 @@ SELECT pr.id,
        '20' || lpad((p.n * 10 + s.i)::text, 11, '0')
 FROM demo_extra_products p
          CROSS JOIN LATERAL unnest(p.sizes) WITH ORDINALITY AS s(size, i)
-         JOIN catalog.store_products pr ON pr.title = p.title
+         JOIN catalog.products pr ON pr.title = p.title
 ORDER BY p.n, s.i
 ON CONFLICT (sku) DO NOTHING;
 

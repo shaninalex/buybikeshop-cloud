@@ -26,7 +26,7 @@ func TestQueryTracer(t *testing.T) {
 	t.Run("records SELECT span without leaking bind args", func(t *testing.T) {
 		exporter.Reset()
 		ctx := qt.TraceQueryStart(context.Background(), nil, pgx.TraceQueryStartData{
-			SQL:  "select id, title from catalog.store_products where id = $1",
+			SQL:  "select id, title from catalog.products where id = $1",
 			Args: []any{"secret-arg"},
 		})
 		qt.TraceQueryEnd(ctx, nil, pgx.TraceQueryEndData{})

@@ -165,7 +165,7 @@ Both the storefront cart and the `orders` service need live prices, SKUs, and pr
   - deduplicate IDs on input;
   - cap batch size (e.g., max `100` IDs) — otherwise `400 Bad Request`.
 - **Behavior:**
-  - single SQL query joining `catalog.store_products` with `WHERE v.id = ANY($1)`;
+  - single SQL query joining `catalog.products` with `WHERE v.id = ANY($1)`;
   - unknown IDs are omitted from the response; callers decide how to react (cart warns and drops stale items; `orders` rejects order creation with `400`).
 - **Response payload (JSON):**
   ```json

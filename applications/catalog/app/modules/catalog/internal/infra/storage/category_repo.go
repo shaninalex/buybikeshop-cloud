@@ -22,7 +22,7 @@ func NewCategoryRepo(db *database.DB) *CategoryRepo {
 
 func (s *CategoryRepo) List(ctx context.Context) ([]domain.Category, error) {
 	rows, err := s.db.From(ctx).Query(ctx,
-		`SELECT id, title, parent_id, parent_title FROM catalog.store_v_categories_tree`)
+		`SELECT id, title, parent_id, parent_title FROM catalog.v_categories_tree`)
 	if err != nil {
 		return nil, fmt.Errorf("list categories: %w", err)
 	}

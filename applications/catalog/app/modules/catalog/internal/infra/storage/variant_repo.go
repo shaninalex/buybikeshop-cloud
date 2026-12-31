@@ -24,8 +24,8 @@ func (s *VariantRepo) ListByIDs(ctx context.Context, ids []int64) ([]domain.Prod
 	rows, err := s.db.From(ctx).Query(ctx, `
 		SELECT v.id, v.product_id, v.title, (v.price * 100)::bigint, v.currency, v.sku, v.barcode,
 			v.created_at, v.updated_at, p.title
-		FROM catalog.store_product_variants v
-		JOIN catalog.store_products p ON p.id = v.product_id
+		FROM catalog.product_variants v
+		JOIN catalog.products p ON p.id = v.product_id
 		WHERE v.id = ANY($1)
 		ORDER BY v.id`, ids)
 	if err != nil {

@@ -65,7 +65,7 @@ func Cart(cart dto.CartDTO) templ.Component {
 						return templ_7745c5c3_Err
 					}
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</ul></div><a href=\"/\" class=\"btn-text theme-secondary mt-3\">Continue shopping</a></section><aside class=\"lg:col-4\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</ul></div><div class=\"d-flex justify-content-between mt-3\"><a href=\"/\" class=\"btn-text theme-secondary\">Continue shopping</a><form method=\"post\" action=\"/cart/clear\"><button type=\"submit\" class=\"btn-text theme-danger\">Clear cart</button></form></div></section><aside class=\"lg:col-4\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

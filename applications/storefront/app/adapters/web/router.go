@@ -29,6 +29,9 @@ func RegisterWebRoutes(router *httpx.Mux, resolve appcore.Resolve, log *slog.Log
 	router.Handle("GET /products/{id}/{variant_id}", handleProductVariantPage(resolve))
 	router.Handle("GET /cart", handleCartPage())
 	router.Handle("POST /cart/items", handleActionAddToCart(resolve, log))
+	router.Handle("POST /cart/items/{variant_id}", handleActionUpdateCartItem(resolve))
+	router.Handle("POST /cart/items/{variant_id}/remove", handleActionRemoveFromCart(resolve))
+	router.Handle("POST /cart/clear", handleActionClearCart(resolve))
 
 	router.Handle("/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, errs.NotFound("WEB01", "page not found"))

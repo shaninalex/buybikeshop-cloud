@@ -2,11 +2,13 @@ package handlers
 
 import (
 	"buybikeshop/applications/storefront/app/modules/cart/contract"
+	"buybikeshop/libs/go/errs"
 	"cmp"
 	"context"
 	"crypto/rand"
 	"encoding/base64"
 	"fmt"
+	"math"
 	"slices"
 	"strconv"
 	"time"
@@ -27,6 +29,24 @@ func newCartID() string {
 	b := make([]byte, 32)
 	_, _ = rand.Read(b) // never returns an error
 	return base64.RawURLEncoding.EncodeToString(b)
+}
+
+func validateCartID(cartID string) error {
+	if cartID == "" {
+		return errs.Validation("CART01", "cart id is required")
+	}
+	return nil
+}
+
+func validateItemID(itemID uint) error {
+	if itemID == 0 || itemID > math.MaxInt {
+		return errs.Validation("CART02", "item id is invalid")
+	}
+	return nil
+}
+
+func errQuantity() error {
+	return errs.Validation("CART03", fmt.Sprintf("item quantity must be between 1 and %d", maxItemQuantity))
 }
 
 func loadCart(ctx context.Context, client *redis.Client, cartID string) (contract.CartView, error) {

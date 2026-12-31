@@ -44,7 +44,7 @@ func Base(title string) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, " · BuyBikeShop</title><style>.menu:not(.show){display:none}</style><link href=\"/assets/css/bootstrap.min.css\" rel=\"stylesheet\"></head><body class=\"bg-1\"><nav class=\"navbar bg-body border-bottom\"><div class=\"container\"><a class=\"navbar-brand fw-bold\" href=\"/\">BuyBikeShop</a>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, " · BuyBikeShop</title><link href=\"/assets/css/bootstrap.min.css\" rel=\"stylesheet\"></head><body class=\"bg-1\"><nav class=\"navbar bg-body border-bottom\"><div class=\"container\"><a class=\"navbar-brand fw-bold\" href=\"/\">BuyBikeShop</a>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

@@ -1,31 +1,31 @@
-CREATE TABLE catalog.store_brands
+CREATE TABLE catalog.brands
 (
     id    SERIAL PRIMARY KEY,
     title varchar UNIQUE
 );
 
-CREATE TABLE catalog.store_categories
+CREATE TABLE catalog.categories
 (
     id        SERIAL PRIMARY KEY,
     title     varchar(30) UNIQUE,
     parent_id bigint
 );
 
-CREATE OR REPLACE VIEW catalog.store_v_categories_tree AS
+CREATE OR REPLACE VIEW catalog.v_categories_tree AS
 (
 SELECT c1.id,
        c1.title,
        parent.id    AS parent_id,
        parent.title AS parent_title
-FROM catalog.store_categories c1
-         LEFT JOIN catalog.store_categories parent ON c1.parent_id = parent.id
+FROM catalog.categories c1
+         LEFT JOIN catalog.categories parent ON c1.parent_id = parent.id
 ORDER BY title
     );
 
-CREATE INDEX idx_parent_id ON catalog.store_categories (parent_id);
+CREATE INDEX idx_parent_id ON catalog.categories (parent_id);
 
 
-CREATE TABLE catalog.store_products
+CREATE TABLE catalog.products
 (
     id                SERIAL PRIMARY KEY,
     title             varchar NOT NULL UNIQUE,
@@ -36,14 +36,14 @@ CREATE TABLE catalog.store_products
     created_at        timestamp        DEFAULT now(),
     updated_at        timestamp,
 
-    FOREIGN KEY (brand_id) REFERENCES catalog.store_brands (id),
-    FOREIGN KEY (category_id) REFERENCES catalog.store_categories (id)
+    FOREIGN KEY (brand_id) REFERENCES catalog.brands (id),
+    FOREIGN KEY (category_id) REFERENCES catalog.categories (id)
 );
 
-CREATE INDEX products_title_idx ON catalog.store_products (title);
+CREATE INDEX products_title_idx ON catalog.products (title);
 
 
-CREATE TABLE catalog.store_product_variants
+CREATE TABLE catalog.product_variants
 (
     id         SERIAL PRIMARY KEY,
     product_id bigint         NOT NULL,
@@ -57,8 +57,8 @@ CREATE TABLE catalog.store_product_variants
     updated_at timestamp,
 
     FOREIGN KEY (product_id)
-        REFERENCES catalog.store_products (id)
+        REFERENCES catalog.products (id)
         ON DELETE CASCADE
 );
 
-CREATE INDEX catalog_products_variants_title_idx ON catalog.store_product_variants (title);
+CREATE INDEX catalog_products_variants_title_idx ON catalog.product_variants (title);

@@ -30,10 +30,10 @@ const productColumns = `
 	c.id, c.title, c.parent_id, parent.title`
 
 const productJoins = `
-	FROM catalog.store_products p
-	JOIN catalog.store_brands b ON b.id = p.brand_id
-	JOIN catalog.store_categories c ON c.id = p.category_id
-	LEFT JOIN catalog.store_categories parent ON parent.id = c.parent_id`
+	FROM catalog.products p
+	JOIN catalog.brands b ON b.id = p.brand_id
+	JOIN catalog.categories c ON c.id = p.category_id
+	LEFT JOIN catalog.categories parent ON parent.id = c.parent_id`
 
 func scanProduct(row pgx.Row) (productRecord, error) {
 	var r productRecord
@@ -113,7 +113,7 @@ func (s *ProductRepo) Get(ctx context.Context, id int64) (domain.Product, error)
 func (s *ProductRepo) variantsByProduct(ctx context.Context, productIDs []int64) (map[int64][]domain.Variant, error) {
 	rows, err := s.db.From(ctx).Query(ctx, `
 		SELECT id, product_id, title, (price * 100)::bigint, currency, sku, barcode, created_at, updated_at
-		FROM catalog.store_product_variants
+		FROM catalog.product_variants
 		WHERE product_id = ANY($1)
 		ORDER BY product_id, id`, productIDs)
 	if err != nil {
@@ -153,9 +153,9 @@ func productWhere(f domain.ProductFilter) (string, []any) {
 		// the category itself and all nested categories
 		conds = append(conds, `p.category_id IN (
 			WITH RECURSIVE tree AS (
-				SELECT id FROM catalog.store_categories WHERE id = `+arg(f.CategoryID)+`
+				SELECT id FROM catalog.categories WHERE id = `+arg(f.CategoryID)+`
 				UNION ALL
-				SELECT child.id FROM catalog.store_categories child JOIN tree ON child.parent_id = tree.id
+				SELECT child.id FROM catalog.categories child JOIN tree ON child.parent_id = tree.id
 			)
 			SELECT id FROM tree)`)
 	}

@@ -21,7 +21,7 @@ func NewBrandRepo(db *database.DB) *BrandRepo {
 }
 
 func (s *BrandRepo) List(ctx context.Context) ([]domain.Brand, error) {
-	rows, err := s.db.From(ctx).Query(ctx, `SELECT id, title FROM catalog.store_brands ORDER BY title`)
+	rows, err := s.db.From(ctx).Query(ctx, `SELECT id, title FROM catalog.brands ORDER BY title`)
 	if err != nil {
 		return nil, fmt.Errorf("list brands: %w", err)
 	}

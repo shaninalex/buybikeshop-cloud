@@ -14,15 +14,22 @@ templ CartItem(item dto.CartItemDTO) {
 			<div class="text-sm fg-3">SKU: { item.Variant.SKU }</div>
 			<div class="text-sm fg-2">{ item.Variant.Price.String() }</div>
 		</div>
-		<input
-			type="number"
-			class="form-control w-5"
-			value={ strconv.Itoa(item.Quantity) }
-			min="1"
-			max="99"
-			aria-label={ "Quantity of " + item.Product.Title }
-		/>
+		<form method="post" action={ item.UpdateURL() }>
+			<input
+				type="number"
+				name="quantity"
+				class="form-control w-5"
+				value={ strconv.Itoa(item.Quantity) }
+				min="1"
+				max="99"
+				required
+				onchange="this.form.requestSubmit()"
+				aria-label={ "Quantity of " + item.Product.Title }
+			/>
+		</form>
 		<div class="w-8 ms-auto text-end fw-semibold text-nowrap">{ item.LineTotal.String() }</div>
-		<button type="button" class="btn-close" aria-label={ "Remove " + item.Product.Title }></button>
+		<form method="post" action={ item.RemoveURL() } class="d-flex">
+			<button type="submit" class="btn-close" aria-label={ "Remove " + item.Product.Title }></button>
+		</form>
 	</li>
 }

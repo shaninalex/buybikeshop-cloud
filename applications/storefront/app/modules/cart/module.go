@@ -19,8 +19,11 @@ type Deps struct {
 type Module struct {
 	deps Deps
 
-	addToCart *handlers.AddToCart
-	getCart   *handlers.GetCart
+	addToCart      *handlers.AddToCart
+	updateCartItem *handlers.UpdateCartItem
+	removeFromCart *handlers.RemoveFromCart
+	clearCart      *handlers.ClearCart
+	getCart        *handlers.GetCart
 }
 
 func New(d Deps) *Module {
@@ -29,7 +32,10 @@ func New(d Deps) *Module {
 		deps: d,
 
 		// commands
-		addToCart: handlers.NewAddToCart(d.Redis),
+		addToCart:      handlers.NewAddToCart(d.Redis),
+		updateCartItem: handlers.NewUpdateCartItem(d.Redis),
+		removeFromCart: handlers.NewRemoveFromCart(d.Redis),
+		clearCart:      handlers.NewClearCart(d.Redis),
 
 		// queries
 		getCart: handlers.NewGetCart(d.Redis),
@@ -41,6 +47,9 @@ func (m *Module) Name() string { return "cart" }
 func (m *Module) Register(a *appcore.App) error {
 	return errors.Join(
 		bus.RegisterCommand(a.Commands, m.addToCart.Handle),
+		bus.RegisterCommand(a.Commands, m.updateCartItem.Handle),
+		bus.RegisterCommand(a.Commands, m.removeFromCart.Handle),
+		bus.RegisterCommand(a.Commands, m.clearCart.Handle),
 		bus.RegisterQuery(a.Queries, m.getCart.Handle),
 	)
 }

@@ -5,7 +5,6 @@ import (
 	"buybikeshop/libs/go/errs"
 	"context"
 	"fmt"
-	"math"
 
 	"github.com/redis/go-redis/v9"
 )
@@ -43,8 +42,8 @@ func NewAddToCart(redis *redis.Client) *AddToCart {
 }
 
 func (s *AddToCart) Handle(ctx context.Context, cmd contract.AddToCart) (contract.CartView, error) {
-	if cmd.ItemID == 0 || cmd.ItemID > math.MaxInt {
-		return contract.CartView{}, errs.Validation("CART02", "item id is invalid")
+	if err := validateItemID(cmd.ItemID); err != nil {
+		return contract.CartView{}, err
 	}
 	if cmd.Quantity == 0 || cmd.Quantity > maxItemQuantity {
 		return contract.CartView{}, errQuantity()
@@ -72,8 +71,4 @@ func (s *AddToCart) Handle(ctx context.Context, cmd contract.AddToCart) (contrac
 	default:
 		return contract.CartView{}, fmt.Errorf("add to cart: unexpected script result %d", result)
 	}
-}
-
-func errQuantity() error {
-	return errs.Validation("CART03", fmt.Sprintf("item quantity must be between 1 and %d", maxItemQuantity))
 }

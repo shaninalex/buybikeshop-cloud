@@ -2,6 +2,7 @@ package dto
 
 import (
 	"fmt"
+	"strconv"
 
 	cart "buybikeshop/applications/storefront/app/modules/cart/contract"
 	catalog "buybikeshop/applications/storefront/app/modules/catalog/contract"
@@ -12,6 +13,14 @@ type CartItemDTO struct {
 	Variant   VariantDTO
 	Quantity  int
 	LineTotal PriceDTO
+}
+
+func (i CartItemDTO) UpdateURL() string {
+	return "/cart/items/" + strconv.FormatInt(i.Variant.ID, 10)
+}
+
+func (i CartItemDTO) RemoveURL() string {
+	return i.UpdateURL() + "/remove"
 }
 
 type CartDTO struct {

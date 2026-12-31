@@ -23,6 +23,7 @@ func RegisterWebRoutes(router *httpx.Mux, resolve appcore.Resolve, log *slog.Log
 
 	router.Handle("GET /{$}", handleCatalogPage(resolve, log))
 	router.Handle("GET /products/{id}", handleProductPage(resolve))
+	router.Handle("GET /products/{id}/{variant_id}", handleProductVariantPage(resolve))
 	router.Handle("GET /cart", handleCartPage(resolve))
 	router.Handle("POST /cart/items", handleActionAddToCart(resolve, log))
 

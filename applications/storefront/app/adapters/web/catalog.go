@@ -63,7 +63,38 @@ func handleProductPage(resolve appcore.Resolve) http.HandlerFunc {
 			return
 		}
 
-		render(w, r, http.StatusOK, pages.Product(dto.ToProductDTO(product)))
+		page := dto.ToProductDTO(product)
+		variant, _ := page.FirstVariant()
+		render(w, r, http.StatusOK, pages.Product(page, variant))
+	}
+}
+
+func handleProductVariantPage(resolve appcore.Resolve) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id, err := httpx.PathInt64(r, "id")
+		if err != nil {
+			fail(w, r, err)
+			return
+		}
+		variantID, err := httpx.PathInt64(r, "variant_id")
+		if err != nil {
+			fail(w, r, err)
+			return
+		}
+
+		product, err := contract.AskProductDetail(r.Context(), resolve(), contract.ProductDetail{ID: id})
+		if err != nil {
+			fail(w, r, err)
+			return
+		}
+
+		page := dto.ToProductDTO(product)
+		variant, ok := page.VariantByID(variantID)
+		if !ok {
+			fail(w, r, errs.NotFound("WEB04", "product variant not found"))
+			return
+		}
+		render(w, r, http.StatusOK, pages.Product(page, variant))
 	}
 }
 

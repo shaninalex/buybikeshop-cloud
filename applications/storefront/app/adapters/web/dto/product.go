@@ -50,27 +50,24 @@ func (p ProductDTO) URL() string {
 	return "/products/" + strconv.FormatInt(p.ID, 10)
 }
 
-func (p ProductDTO) MinPrice() (PriceDTO, bool) {
-	v, ok := p.CheapestVariant()
-	return v.Price, ok
+func (p ProductDTO) VariantURL(v VariantDTO) string {
+	return p.URL() + "/" + strconv.FormatInt(v.ID, 10)
 }
 
-func (p ProductDTO) CheapestVariant() (VariantDTO, bool) {
-	var (
-		best  VariantDTO
-		bestV float64
-		found bool
-	)
+func (p ProductDTO) FirstVariant() (VariantDTO, bool) {
+	if len(p.Variants) == 0 {
+		return VariantDTO{}, false
+	}
+	return p.Variants[0], true
+}
+
+func (p ProductDTO) VariantByID(id int64) (VariantDTO, bool) {
 	for _, v := range p.Variants {
-		amount, err := strconv.ParseFloat(v.Price.Amount, 64)
-		if err != nil {
-			continue
-		}
-		if !found || amount < bestV {
-			best, bestV, found = v, amount, true
+		if v.ID == id {
+			return v, true
 		}
 	}
-	return best, found
+	return VariantDTO{}, false
 }
 
 func ToProductDTO(p contract.ProductView) ProductDTO {

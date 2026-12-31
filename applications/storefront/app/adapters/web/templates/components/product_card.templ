@@ -12,13 +12,10 @@ templ ProductCard(p dto.ProductDTO) {
 			<div class="text-sm fg-3 mb-1">{ p.Brand.Title } · { p.Category.Title }</div>
 			<a href={ p.URL() } class="fw-semibold stretched-link text-decoration-none mb-2">{ p.Title }</a>
 			<p class="text-sm fg-2 mb-2">{ p.ShortDescription }</p>
-			if variant, ok := p.CheapestVariant(); ok {
-				<div class="mt-auto fw-bold">
-					if len(p.Variants) > 1 {
-						from { variant.Price.String() }
-					} else {
-						{ variant.Price.String() }
-					}
+			if variant, ok := p.FirstVariant(); ok {
+				<div class="mt-auto">
+					<div class="text-sm fg-3">{ variant.Title }</div>
+					<div class="fw-bold">{ variant.Price.String() }</div>
 				</div>
 				<form method="post" action="/cart/items" class="mt-3 position-relative z-2">
 					<input type="hidden" name="variant_id" value={ strconv.FormatInt(variant.ID, 10) }/>

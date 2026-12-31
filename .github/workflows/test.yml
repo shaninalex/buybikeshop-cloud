@@ -1,0 +1,42 @@
+name: test
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GOFLAGS: -mod=readonly
+
+jobs:
+  test:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: catalog
+            path: applications/catalog
+          - name: order
+            path: applications/order
+          - name: storefront
+            path: applications/storefront
+          - name: libs-go
+            path: libs/go
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: go build ./${{ matrix.path }}/...
+      - run: go vet ./${{ matrix.path }}/...
+      - run: go test -race -count=1 ./${{ matrix.path }}/...

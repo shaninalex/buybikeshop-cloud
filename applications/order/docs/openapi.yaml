@@ -24,7 +24,7 @@ paths:
       summary: Create an order
       description: |
         Safe to retry with the same `Idempotency-Key`: a repeated request returns the order created
-        by the first one. Keys are kept for 24 hours.
+        by the first one. Keys are kept for 24 hours, or until the order is cancelled for non-payment.
 
         Requests are compared after trimming text, merging repeated variants and sorting items,
         so the order of items does not matter.
@@ -183,8 +183,8 @@ components:
         public_token: {$ref: '#/components/schemas/PublicToken'}
         status:
           type: string
-          description: New orders wait for payment. More statuses will be added with payments.
-          enum: [pending_payment]
+          description: New orders wait for payment and are cancelled once `expires_at` passes. More statuses will be added with payments.
+          enum: [pending_payment, cancelled]
         items:
           type: array
           items: {$ref: '#/components/schemas/OrderItem'}

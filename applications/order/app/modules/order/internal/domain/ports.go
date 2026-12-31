@@ -28,6 +28,9 @@ type OrderRepo interface {
 	FindByIdempotencyKey(ctx context.Context, key string, now time.Time) (Order, string, error)
 	// FindByPublicToken returns ErrOrderNotFound for unknown tokens.
 	FindByPublicToken(ctx context.Context, token string) (Order, error)
+	// CancelExpired cancels at most limit unpaid orders whose payment deadline has
+	// passed and returns how many were cancelled. Concurrent calls take different orders.
+	CancelExpired(ctx context.Context, now time.Time, limit int) (int, error)
 }
 
 type Variant struct {

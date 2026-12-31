@@ -39,6 +39,14 @@ type CreateOrderResult struct {
 	Created bool // false - the order was created earlier with the same idempotency key
 }
 
+type CancelExpiredOrders struct {
+	bus.Returns[int] // number of cancelled orders
+}
+
+func ExecCancelExpiredOrders(ctx context.Context, a *appcore.App) (int, error) {
+	return bus.Execute(ctx, a.Commands, CancelExpiredOrders{})
+}
+
 func ExecCreateOrder(ctx context.Context, a *appcore.App, cmd CreateOrder) (CreateOrderResult, error) {
 	return bus.Execute(ctx, a.Commands, cmd)
 }

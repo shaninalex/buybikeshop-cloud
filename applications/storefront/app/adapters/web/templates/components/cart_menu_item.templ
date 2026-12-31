@@ -1,0 +1,16 @@
+package components
+
+import (
+	"buybikeshop/applications/storefront/app/adapters/web/dto"
+	"strconv"
+)
+
+templ CartMenuItem(item dto.CartItemDTO) {
+	<a href={ item.Product.URL() } class="menu-item">
+		<img src={ item.Product.Image } class="w-3 ratio-1x1 object-fit-cover rounded-2 border flex-shrink-0" alt=""/>
+		<span class="flex-grow-1 min-w-0">
+			<span class="d-block fw-semibold text-truncate">{ item.Product.Title }</span>
+			<span class="d-block text-xs">{ item.Variant.Title } · { strconv.Itoa(item.Quantity) } × { item.Variant.Price.String() }</span>
+		</span>
+	</a>
+}

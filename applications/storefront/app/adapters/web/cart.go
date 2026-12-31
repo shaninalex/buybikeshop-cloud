@@ -1,7 +1,7 @@
 package web
 
 import (
-	"buybikeshop/applications/storefront/app/adapters/web/templates"
+	"buybikeshop/applications/storefront/app/adapters/web/templates/pages"
 	"buybikeshop/applications/storefront/app/modules/cart/contract"
 	"buybikeshop/libs/go/appcore"
 	"buybikeshop/libs/go/errs"
@@ -12,7 +12,7 @@ import (
 
 func handleCartPage(resolve appcore.Resolve) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		render(w, r, http.StatusOK, templates.CartPage())
+		render(w, r, http.StatusOK, pages.Cart())
 	}
 }
 

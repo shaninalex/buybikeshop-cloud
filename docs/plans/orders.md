@@ -203,9 +203,9 @@ Both the storefront cart and the `orders` service need live prices, SKUs, and pr
   - `POST /cart/items/{variant_id}` — update quantity (`qty=0` removes item);
   - `POST /cart/items/{variant_id}/remove` — remove item.
 - **Templates (`adapters/web/templates/`):**
-  - `layout.templ`: navbar "Cart" link with item count badge;
-  - `product.templ`: "Add to cart" form/button per variant (with quantity input or variant selector);
-  - `cart.templ`: cart table (product, variant, SKU, unit price, quantity controls, line total), subtotal, and "Proceed to Checkout" button.
+  - `widgets/cart_menu.templ`: navbar "Cart" link with item count badge;
+  - `pages/product.templ`: "Add to cart" form/button per variant (with quantity input or variant selector);
+  - `pages/cart.templ`: cart table (product, variant, SKU, unit price, quantity controls, line total), subtotal, and "Proceed to Checkout" button.
 - **Metrics:** `storefront_cart_items_added_total`, `storefront_cart_items_removed_total`, plus Redis latency spans and `redis_exporter`.
 
 **Definition of Done:** a user adds two variants from product pages, sees the updated navbar badge, opens `/cart`, changes quantities, removes an item, reloads the page with state intact in Redis, and Tempo shows Redis spans alongside the `catalog /api/v1/variants` call.

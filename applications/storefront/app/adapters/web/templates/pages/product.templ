@@ -1,9 +1,12 @@
-package templates
+package pages
 
-import "buybikeshop/applications/storefront/app/adapters/web/dto"
+import (
+	"buybikeshop/applications/storefront/app/adapters/web/dto"
+	"buybikeshop/applications/storefront/app/adapters/web/templates/layouts"
+)
 
-templ ProductPage(p dto.ProductDTO) {
-	@Layout(p.Title) {
+templ Product(p dto.ProductDTO) {
+	@layouts.Base(p.Title) {
 		<nav aria-label="breadcrumb" class="mb-4">
 			<ol class="breadcrumb">
 				<li class="breadcrumb-item"><a class="breadcrumb-link" href="/">Catalog</a></li>

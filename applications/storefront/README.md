@@ -11,6 +11,21 @@
 | `ADMIN_ADDR`            | `:9090`      | `GET /metrics`, `GET /healthz`     |
 | `OTEL_METRICS_EXPORTER` | `prometheus` | `prometheus`, `otlp` or `none`     |
 
+## Templates
+
+`app/adapters/web/templates`, one `templ` per file:
+
+| Package      | Purpose                                                         |
+|--------------|-----------------------------------------------------------------|
+| `layouts`    | page skeleton: `<head>`, navbar, scripts                        |
+| `pages`      | full pages, the only package handlers render                    |
+| `widgets`    | self-contained page blocks: filters, search, cart menu, summary |
+| `components` | small building blocks: cards, list items, pagination, icons     |
+
+Imports go one way: `pages` → `layouts` → `widgets` → `components` (levels may be skipped).
+
+After editing `*.templ` run `make templ_generate`.
+
 ## Tests
 
 ```shell

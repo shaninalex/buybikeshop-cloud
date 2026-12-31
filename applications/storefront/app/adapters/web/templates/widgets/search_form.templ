@@ -1,0 +1,21 @@
+package widgets
+
+import (
+	"buybikeshop/applications/storefront/app/adapters/web/dto"
+	"strconv"
+)
+
+templ SearchForm(filter dto.CatalogFilter) {
+	<form method="get" action="/" class="mb-3">
+		if filter.CategoryID > 0 {
+			<input type="hidden" name="category_id" value={ strconv.FormatInt(filter.CategoryID, 10) }/>
+		}
+		if filter.BrandID > 0 {
+			<input type="hidden" name="brand_id" value={ strconv.FormatInt(filter.BrandID, 10) }/>
+		}
+		<div class="input-group">
+			<input type="search" name="q" value={ filter.Search } class="form-control" placeholder="Search products" aria-label="Search products"/>
+			<button type="submit" class="btn-solid theme-primary">Search</button>
+		</div>
+	</form>
+}

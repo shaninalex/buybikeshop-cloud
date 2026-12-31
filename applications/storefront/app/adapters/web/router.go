@@ -1,7 +1,7 @@
 package web
 
 import (
-	"buybikeshop/applications/storefront/app/adapters/web/templates"
+	"buybikeshop/applications/storefront/app/adapters/web/templates/pages"
 	"buybikeshop/applications/storefront/assets"
 	"buybikeshop/libs/go/appcore"
 	"buybikeshop/libs/go/errs"
@@ -20,10 +20,12 @@ const (
 
 func RegisterWebRoutes(router *httpx.Mux, resolve appcore.Resolve, log *slog.Logger) {
 	router.Handle("GET "+assetsPrefix, http.StripPrefix(assetsPrefix, staticFiles()))
+
 	router.Handle("GET /{$}", handleCatalogPage(resolve, log))
 	router.Handle("GET /products/{id}", handleProductPage(resolve))
 	router.Handle("GET /cart", handleCartPage(resolve))
 	router.Handle("POST /cart/items", handleActionAddToCart(resolve, log))
+
 	router.Handle("/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, errs.NotFound("WEB01", "page not found"))
 	}))
@@ -49,7 +51,7 @@ func fail(w http.ResponseWriter, r *http.Request, err error) {
 		slog.ErrorContext(r.Context(), "request failed", "method", r.Method, "path", r.URL.Path, "error", err)
 		message = "Something went wrong. Please try again later."
 	}
-	render(w, r, status, templates.ErrorPage(status, message))
+	render(w, r, status, pages.Error(status, message))
 }
 
 func render(w http.ResponseWriter, r *http.Request, status int, c templ.Component) {

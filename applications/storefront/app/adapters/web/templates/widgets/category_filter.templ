@@ -1,0 +1,21 @@
+package widgets
+
+import "buybikeshop/applications/storefront/app/adapters/web/dto"
+
+templ CategoryFilter(page dto.CatalogPage) {
+	<div class="card mb-4">
+		<div class="card-header fw-semibold">Categories</div>
+		<div class="list-group list-group-flush">
+			<a
+				href={ page.Filter.WithCategory(0).URL() }
+				class={ "list-group-item", "list-group-item-action", templ.KV("active", page.Filter.CategoryID == 0) }
+			>All categories</a>
+			for _, c := range page.Categories {
+				<a
+					href={ page.Filter.WithCategory(c.ID).URL() }
+					class={ "list-group-item", "list-group-item-action", templ.KV("ps-4", c.Depth > 0), templ.KV("active", page.Filter.CategoryID == c.ID) }
+				>{ c.Title }</a>
+			}
+		</div>
+	</div>
+}

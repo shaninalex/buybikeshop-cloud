@@ -1,6 +1,11 @@
-package templates
+package layouts
 
-templ Layout(title string) {
+import (
+	"buybikeshop/applications/storefront/app/adapters/web/dto"
+	"buybikeshop/applications/storefront/app/adapters/web/templates/widgets"
+)
+
+templ Base(title string) {
 	<!DOCTYPE html>
 	<html lang="en" data-bs-theme="light">
 		<head>
@@ -13,7 +18,7 @@ templ Layout(title string) {
 			<nav class="navbar bg-body border-bottom">
 				<div class="container">
 					<a class="navbar-brand fw-bold" href="/">BuyBikeShop</a>
-					@cartWidget(demoCart)
+					@widgets.CartMenu(dto.DemoCart)
 				</div>
 			</nav>
 			<main class="container py-4">

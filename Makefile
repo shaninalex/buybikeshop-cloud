@@ -55,10 +55,10 @@ templ_generate:
 # ---------- catalog ----------
 
 catalog_run:
-	DATABASE_URL="$(CATALOG_DB_URL)"\
-	HTTP_ADDR=:8081\
-	ADMIN_ADDR=:9091\
-		go run ./applications/catalog/app serve
+	DATABASE_URL="$(CATALOG_DB_URL)" \
+	HTTP_ADDR=:8081 \
+	ADMIN_ADDR=:9091 \
+	go run ./applications/catalog/app serve
 
 catalog_test:
 	go test ./applications/catalog/...

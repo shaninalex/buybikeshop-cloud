@@ -1,0 +1,45 @@
+package widgets
+
+import (
+	"buybikeshop/applications/storefront/app/adapters/web/dto"
+	"buybikeshop/applications/storefront/app/adapters/web/templates/components"
+	"strconv"
+)
+
+templ CartMenu(cart dto.CartDTO) {
+	<div class="ms-auto">
+		<button
+			type="button"
+			class="btn-outline theme-secondary"
+			data-bs-toggle="menu"
+			data-bs-placement="bottom-end"
+			aria-expanded="false"
+		>
+			@components.CartIcon()
+			Cart
+			if cart.Count() > 0 {
+				<span class="badge theme-primary">
+					{ strconv.Itoa(cart.Count()) }
+					<span class="visually-hidden">items</span>
+				</span>
+			}
+		</button>
+		<div class="menu" style="--bs-menu-min-width: 22rem">
+			if len(cart.Items) == 0 {
+				<div class="p-3 text-center fg-3">Your cart is empty</div>
+			} else {
+				for _, item := range cart.Items {
+					@components.CartMenuItem(item)
+				}
+				<hr class="menu-divider"/>
+				<div class="d-flex justify-content-between px-3 py-2 fw-semibold">
+					<span>Subtotal</span>
+					<span>{ cart.Subtotal.String() }</span>
+				</div>
+			}
+			<div class="p-2">
+				<a href="/cart" class="btn-solid theme-primary w-100">View cart</a>
+			</div>
+		</div>
+	</div>
+}

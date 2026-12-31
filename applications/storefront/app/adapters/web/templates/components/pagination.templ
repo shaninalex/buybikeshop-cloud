@@ -1,0 +1,20 @@
+package components
+
+import (
+	"buybikeshop/applications/storefront/app/adapters/web/dto"
+	"strconv"
+)
+
+templ Pagination(p dto.Pagination) {
+	if len(p.Pages) > 0 {
+		<nav class="mt-4" aria-label="Pages">
+			<ul class="pagination">
+				@PageLink("Previous", p.PrevURL, false)
+				for _, link := range p.Pages {
+					@PageLink(strconv.Itoa(link.Number), link.URL, link.Active)
+				}
+				@PageLink("Next", p.NextURL, false)
+			</ul>
+		</nav>
+	}
+}

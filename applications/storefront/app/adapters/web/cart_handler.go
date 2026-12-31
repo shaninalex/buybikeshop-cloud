@@ -15,18 +15,18 @@ func getCart(r *http.Request, app *appcore.App, log *slog.Logger) {
 		return
 	}
 	if err != nil {
-		log.Info("unable to read 'cart_session_key': %v", err.Error())
+		log.Error("unable to read 'cart_session_key': %v", err.Error(), "")
 		return
 	}
 
 	if cookie.Valid() != nil {
-		log.Info("cookie 'cart_session_key' is invalid", cookie.Valid().Error())
+		log.Error("cookie 'cart_session_key' is invalid", cookie.Valid().Error(), "")
 		return
 	}
 
 	cart, err := contract.AskGetCart(r.Context(), app, contract.GetCart{CartID: cookie.Value})
 	if err != nil {
-		log.Info("unable to read 'cart_session_key'", err.Error())
+		log.Error("unable to read 'cart_session_key'", err.Error(), "")
 		return
 	}
 

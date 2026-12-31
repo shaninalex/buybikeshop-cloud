@@ -1,0 +1,28 @@
+package components
+
+import (
+	"buybikeshop/applications/storefront/app/adapters/web/dto"
+	"strconv"
+)
+
+templ CartItem(item dto.CartItemDTO) {
+	<li class="list-group-item d-flex flex-wrap align-items-center gap-3 py-3">
+		<img src={ item.Product.Image } class="w-6 ratio-4x3 object-fit-cover rounded-2 border flex-shrink-0" alt=""/>
+		<div class="flex-grow-1 min-w-0">
+			<a href={ item.Product.URL() } class="fw-semibold text-decoration-none">{ item.Product.Title }</a>
+			<div class="text-sm fg-2">{ item.Variant.Title }</div>
+			<div class="text-sm fg-3">SKU: { item.Variant.SKU }</div>
+			<div class="text-sm fg-2">{ item.Variant.Price.String() }</div>
+		</div>
+		<input
+			type="number"
+			class="form-control w-5"
+			value={ strconv.Itoa(item.Quantity) }
+			min="1"
+			max="99"
+			aria-label={ "Quantity of " + item.Product.Title }
+		/>
+		<div class="w-8 ms-auto text-end fw-semibold text-nowrap">{ item.LineTotal.String() }</div>
+		<button type="button" class="btn-close" aria-label={ "Remove " + item.Product.Title }></button>
+	</li>
+}

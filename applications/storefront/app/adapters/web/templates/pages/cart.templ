@@ -1,0 +1,33 @@
+package pages
+
+import (
+	"buybikeshop/applications/storefront/app/adapters/web/dto"
+	"buybikeshop/applications/storefront/app/adapters/web/templates/components"
+	"buybikeshop/applications/storefront/app/adapters/web/templates/layouts"
+	"buybikeshop/applications/storefront/app/adapters/web/templates/widgets"
+)
+
+templ Cart() {
+	@layouts.Base("Cart") {
+		<h1 class="text-3xl fw-bold mb-4">Cart</h1>
+		if len(dto.DemoCart.Items) == 0 {
+			@components.CartEmpty()
+		} else {
+			<div class="row g-4">
+				<section class="lg:col-8" aria-label="Cart items">
+					<div class="card">
+						<ul class="list-group list-group-flush">
+							for _, item := range dto.DemoCart.Items {
+								@components.CartItem(item)
+							}
+						</ul>
+					</div>
+					<a href="/" class="btn-text theme-secondary mt-3">Continue shopping</a>
+				</section>
+				<aside class="lg:col-4">
+					@widgets.CartSummary(dto.DemoCart)
+				</aside>
+			</div>
+		}
+	}
+}

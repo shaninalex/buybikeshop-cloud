@@ -53,7 +53,7 @@ Detailed technical design: **[plans/orders.md](./plans/orders.md)** · Full road
 - [ ] Add `applications/storefront/app/modules/cart` with a Redis repository (`cart:{session_id}`, Hash `variant_id → qty`, 7-day TTL, item/qty limits) and OTel Redis instrumentation
 - [ ] Enable CSRF protection using `http.CrossOriginProtection`
 - [ ] Add routes `GET /cart`, `POST /cart/items`, `POST /cart/items/{variant_id}`, `POST /cart/items/{variant_id}/remove`
-- [ ] Update `templ` views: "Add to cart" controls on `product.templ`, cart count badge in `layout.templ`, `cart.templ` displaying live prices from `catalog`
+- [ ] Update `templ` views: "Add to cart" controls on `pages/product.templ`, cart count badge in `widgets/cart_menu.templ`, `pages/cart.templ` displaying live prices from `catalog`
 - [ ] Add cart add/remove metrics and unit/integration tests for `cart`
 
 ---
@@ -78,7 +78,7 @@ Detailed technical design: **[plans/orders.md](./plans/orders.md)** · Full road
 ### 2.3 Storefront Checkout
 - [ ] Add `applications/storefront/app/modules/orders` (HTTP client via `libs/go/httpclient`, `ORDERS_API_URL`)
 - [ ] Implement `GET /checkout`, `POST /checkout` (deterministic `Idempotency-Key` from session + cart hash, clear cart on success), and `GET /orders/{public_token}`
-- [ ] Create `checkout.templ` and `order.templ` (`make templ_generate`)
+- [ ] Create `pages/checkout.templ` and `pages/order.templ` (`make templ_generate`)
 
 ---
 

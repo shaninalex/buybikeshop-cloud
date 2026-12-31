@@ -2,7 +2,7 @@ package web
 
 import (
 	"buybikeshop/applications/storefront/app/adapters/web/dto"
-	"buybikeshop/applications/storefront/app/adapters/web/templates"
+	"buybikeshop/applications/storefront/app/adapters/web/templates/pages"
 	"buybikeshop/applications/storefront/app/modules/catalog/contract"
 	"buybikeshop/libs/go/appcore"
 	"buybikeshop/libs/go/errs"
@@ -45,7 +45,7 @@ func handleCatalogPage(resolve appcore.Resolve, log *slog.Logger) http.HandlerFu
 
 		getCart(r, app, log)
 		page := dto.ToCatalogPage(filter, pageSize, products, brands, categories)
-		render(w, r, http.StatusOK, templates.HomePage(page))
+		render(w, r, http.StatusOK, pages.Home(page))
 	}
 }
 
@@ -63,7 +63,7 @@ func handleProductPage(resolve appcore.Resolve) http.HandlerFunc {
 			return
 		}
 
-		render(w, r, http.StatusOK, templates.ProductPage(dto.ToProductDTO(product)))
+		render(w, r, http.StatusOK, pages.Product(dto.ToProductDTO(product)))
 	}
 }
 

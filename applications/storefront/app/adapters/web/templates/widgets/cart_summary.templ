@@ -1,0 +1,23 @@
+package widgets
+
+import (
+	"buybikeshop/applications/storefront/app/adapters/web/dto"
+	"strconv"
+)
+
+templ CartSummary(cart dto.CartDTO) {
+	<div class="card">
+		<div class="card-header fw-semibold">Order summary</div>
+		<div class="card-body">
+			<div class="d-flex justify-content-between mb-2">
+				<span class="fg-2">Items</span>
+				<span>{ strconv.Itoa(cart.Count()) }</span>
+			</div>
+			<div class="d-flex justify-content-between border-top pt-3 mb-3 text-lg fw-bold">
+				<span>Subtotal</span>
+				<span>{ cart.Subtotal.String() }</span>
+			</div>
+			<button type="button" class="btn-solid theme-primary w-100">Proceed to checkout</button>
+		</div>
+	</div>
+}

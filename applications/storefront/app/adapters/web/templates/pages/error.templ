@@ -1,9 +1,12 @@
-package templates
+package pages
 
-import "strconv"
+import (
+	"buybikeshop/applications/storefront/app/adapters/web/templates/layouts"
+	"strconv"
+)
 
-templ ErrorPage(status int, message string) {
-	@Layout("Error") {
+templ Error(status int, message string) {
+	@layouts.Base("Error") {
 		<div class="text-center py-5">
 			<h1 class="text-5xl fw-bold">{ strconv.Itoa(status) }</h1>
 			<p class="text-lg fg-2 mb-4">{ message }</p>

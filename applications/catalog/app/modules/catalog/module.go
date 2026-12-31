@@ -23,24 +23,27 @@ type Module struct {
 	deps Deps
 
 	// queries
-	productList   *handlers.ProductList
-	productDetail *handlers.ProductDetail
-	categoryList  *handlers.CategoryList
-	brandList     *handlers.BrandList
+	productList      *handlers.ProductList
+	productDetail    *handlers.ProductDetail
+	variantListByIDs *handlers.VariantListByIDs
+	categoryList     *handlers.CategoryList
+	brandList        *handlers.BrandList
 }
 
 func New(d Deps) *Module {
 	productRepo := storage.NewProductRepo(d.DB)
+	variantRepo := storage.NewVariantRepo(d.DB)
 	categoryRepo := storage.NewCategoryRepo(d.DB)
 	brandRepo := storage.NewBrandRepo(d.DB)
 
 	return &Module{
 		deps: d,
 
-		productList:   handlers.NewProductList(productRepo),
-		productDetail: handlers.NewProductDetail(productRepo),
-		categoryList:  handlers.NewCategoryList(categoryRepo),
-		brandList:     handlers.NewBrandList(brandRepo),
+		productList:      handlers.NewProductList(productRepo),
+		productDetail:    handlers.NewProductDetail(productRepo),
+		variantListByIDs: handlers.NewVariantListByIDs(variantRepo),
+		categoryList:     handlers.NewCategoryList(categoryRepo),
+		brandList:        handlers.NewBrandList(brandRepo),
 	}
 }
 
@@ -50,6 +53,7 @@ func (m *Module) Register(a *appcore.App) error {
 	return errors.Join(
 		bus.RegisterQuery(a.Queries, m.productList.Handle),
 		bus.RegisterQuery(a.Queries, m.productDetail.Handle),
+		bus.RegisterQuery(a.Queries, m.variantListByIDs.Handle),
 		bus.RegisterQuery(a.Queries, m.categoryList.Handle),
 		bus.RegisterQuery(a.Queries, m.brandList.Handle),
 	)

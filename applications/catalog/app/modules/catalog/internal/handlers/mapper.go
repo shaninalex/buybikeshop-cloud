@@ -31,6 +31,14 @@ func toVariantView(v domain.Variant) contract.VariantView {
 	}
 }
 
+func toProductVariantView(v domain.ProductVariant) contract.ProductVariantView {
+	return contract.ProductVariantView{
+		VariantView:  toVariantView(v.Variant),
+		ProductID:    v.ProductID,
+		ProductTitle: v.ProductTitle,
+	}
+}
+
 func toProductView(p domain.Product) contract.ProductView {
 	return contract.ProductView{
 		ID:               p.ID,

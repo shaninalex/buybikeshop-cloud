@@ -14,3 +14,7 @@ type CategoryRepo interface {
 type BrandRepo interface {
 	List(ctx context.Context) ([]Brand, error)
 }
+
+type VariantRepo interface {
+	ListByIDs(ctx context.Context, ids []int64) ([]ProductVariant, error)
+}

@@ -15,6 +15,7 @@ servers:
 
 tags:
   - name: products
+  - name: variants
   - name: categories
   - name: brands
 
@@ -69,6 +70,36 @@ paths:
               schema: {$ref: '#/components/schemas/Product'}
         '400': {$ref: '#/components/responses/BadRequest'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/InternalError'}
+
+  /variants:
+    get:
+      tags: [variants]
+      operationId: listVariantsByIds
+      summary: Variants by id with their product
+      description: Unknown ids are omitted from the response. Variants are ordered by id.
+      parameters:
+        - name: ids
+          in: query
+          required: true
+          description: One or more comma-separated variant ids. Duplicates are ignored.
+          style: form
+          explode: false
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 100
+            items: {type: integer, format: int64, minimum: 1}
+          example: [1, 2, 3]
+      responses:
+        '200':
+          description: Found variants
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/ProductVariant'}
+        '400': {$ref: '#/components/responses/BadRequest'}
         '500': {$ref: '#/components/responses/InternalError'}
 
   /categories:
@@ -178,6 +209,25 @@ components:
           type: string
           format: date-time
           description: Omitted until the variant is modified.
+
+    ProductVariant:
+      type: object
+      description: Variant with the product it belongs to.
+      required: [id, product_id, product_title, title, price]
+      properties:
+        id: {type: integer, format: int64, example: 1}
+        product_id: {type: integer, format: int64, example: 1}
+        product_title: {type: string, example: Cube Hyde Race}
+        title: {type: string, example: 'Size M, Grey'}
+        sku:
+          type: string
+          description: Omitted when empty.
+          example: CUBE-HYDR-M-GR
+        barcode:
+          type: string
+          description: Omitted when empty.
+          example: '4054624512345'
+        price: {$ref: '#/components/schemas/Price'}
 
     Product:
       type: object

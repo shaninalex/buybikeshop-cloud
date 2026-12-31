@@ -42,12 +42,21 @@ func (s *PaymentRepo) FindByRef(ctx context.Context, provider, ref string) (doma
 	return s.findOne(ctx, `WHERE provider = $1 AND provider_ref = $2`, provider, ref)
 }
 
-func (s *PaymentRepo) findOne(ctx context.Context, where string, args ...any) (domain.Payment, error) {
+const paymentColumns = `id, order_id, provider, provider_ref, status, amount_minor, currency, checkout_url, created_at, expires_at`
+
+func scanPayment(row pgx.CollectableRow) (domain.Payment, error) {
 	var p domain.Payment
-	err := s.db.From(ctx).QueryRow(ctx, `
-		SELECT id, order_id, provider, provider_ref, status, amount_minor, currency, checkout_url, created_at, expires_at
-		FROM orders.payments `+where, args...,
-	).Scan(&p.ID, &p.OrderID, &p.Provider, &p.ProviderRef, &p.Status, &p.AmountMinor, &p.Currency, &p.CheckoutURL, &p.CreatedAt, &p.ExpiresAt)
+	err := row.Scan(&p.ID, &p.OrderID, &p.Provider, &p.ProviderRef, &p.Status, &p.AmountMinor, &p.Currency,
+		&p.CheckoutURL, &p.CreatedAt, &p.ExpiresAt)
+	return p, err
+}
+
+func (s *PaymentRepo) findOne(ctx context.Context, where string, args ...any) (domain.Payment, error) {
+	rows, err := s.db.From(ctx).Query(ctx, `SELECT `+paymentColumns+` FROM orders.payments `+where, args...)
+	if err != nil {
+		return domain.Payment{}, fmt.Errorf("find payment: %w", err)
+	}
+	p, err := pgx.CollectOneRow(rows, scanPayment)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return domain.Payment{}, domain.ErrPaymentNotFound
 	}
@@ -55,6 +64,24 @@ func (s *PaymentRepo) findOne(ctx context.Context, where string, args ...any) (d
 		return domain.Payment{}, fmt.Errorf("find payment: %w", err)
 	}
 	return p, nil
+}
+
+func (s *PaymentRepo) ListPending(
+	ctx context.Context, provider string, createdBefore time.Time, afterID int64, limit int,
+) ([]domain.Payment, error) {
+	rows, err := s.db.From(ctx).Query(ctx, `
+		SELECT `+paymentColumns+` FROM orders.payments
+		WHERE provider = $1 AND status = 'pending' AND created_at <= $2 AND id > $3
+		ORDER BY id
+		LIMIT $4`, provider, createdBefore, afterID, limit)
+	if err != nil {
+		return nil, fmt.Errorf("list pending payments: %w", err)
+	}
+	payments, err := pgx.CollectRows(rows, scanPayment)
+	if err != nil {
+		return nil, fmt.Errorf("list pending payments: %w", err)
+	}
+	return payments, nil
 }
 
 func (s *PaymentRepo) SetStatus(ctx context.Context, id int64, status domain.PaymentStatus, now time.Time) error {

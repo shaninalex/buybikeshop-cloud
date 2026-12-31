@@ -47,6 +47,14 @@ func ExecCancelExpiredOrders(ctx context.Context, a *appcore.App) (int, error) {
 	return bus.Execute(ctx, a.Commands, CancelExpiredOrders{})
 }
 
+type ReconcilePayments struct {
+	bus.Returns[int] // number of payments whose webhook was missed
+}
+
+func ExecReconcilePayments(ctx context.Context, a *appcore.App) (int, error) {
+	return bus.Execute(ctx, a.Commands, ReconcilePayments{})
+}
+
 func ExecCreateOrder(ctx context.Context, a *appcore.App, cmd CreateOrder) (CreateOrderResult, error) {
 	return bus.Execute(ctx, a.Commands, cmd)
 }

@@ -30,6 +30,7 @@ type Module struct {
 	createOrder         *handlers.CreateOrder
 	startPayment        *handlers.StartPayment
 	paymentWebhook      *handlers.HandlePaymentWebhook
+	reconcilePayments   *handlers.ReconcilePayments
 	getOrder            *handlers.GetOrder
 	cancelExpiredOrders *handlers.CancelExpiredOrders
 }
@@ -38,6 +39,7 @@ func New(d Deps) *Module {
 	orders := storage.NewOrderRepo(d.DB)
 	payments := storage.NewPaymentRepo(d.DB)
 	provider := stripepay.New(d.Stripe)
+	paymentEvents := handlers.NewPaymentEvents(orders, payments, provider, d.Clock, d.Log)
 
 	return &Module{
 		createOrder: handlers.NewCreateOrder(
@@ -46,7 +48,8 @@ func New(d Deps) *Module {
 			d.Clock, d.Log, d.ExpiryTTL,
 		),
 		startPayment:        handlers.NewStartPayment(d.DB, orders, payments, provider, d.Clock, d.Log),
-		paymentWebhook:      handlers.NewHandlePaymentWebhook(d.DB, orders, payments, provider, d.Clock, d.Log),
+		paymentWebhook:      handlers.NewHandlePaymentWebhook(d.DB, payments, provider, paymentEvents, d.Clock, d.Log),
+		reconcilePayments:   handlers.NewReconcilePayments(d.DB, payments, provider, paymentEvents, d.Clock, d.Log),
 		getOrder:            handlers.NewGetOrder(orders),
 		cancelExpiredOrders: handlers.NewCancelExpiredOrders(orders, d.Clock),
 	}
@@ -59,6 +62,7 @@ func (m *Module) Register(a *appcore.App) error {
 		bus.RegisterCommand(a.Commands, m.createOrder.Handle),
 		bus.RegisterCommand(a.Commands, m.startPayment.Handle),
 		bus.RegisterCommand(a.Commands, m.paymentWebhook.Handle),
+		bus.RegisterCommand(a.Commands, m.reconcilePayments.Handle),
 		bus.RegisterCommand(a.Commands, m.cancelExpiredOrders.Handle),
 		bus.RegisterQuery(a.Queries, m.getOrder.Handle),
 	)

@@ -225,11 +225,12 @@ func (s *OrderRepo) listItems(ctx context.Context, orderID int64) ([]domain.Item
 
 // CancelExpired also frees the idempotency keys: a customer who retries the same
 // checkout later must get a new order, not the cancelled one.
-func (s *OrderRepo) CancelExpired(ctx context.Context, deadline, now time.Time, limit int) (int, error) {
+func (s *OrderRepo) CancelExpired(ctx context.Context, now time.Time, limit int) (int, error) {
 	tag, err := s.db.From(ctx).Exec(ctx, `
 		WITH expired AS (
-			SELECT id FROM orders.orders
-			WHERE status = 'pending_payment' AND expires_at <= $6
+			SELECT id FROM orders.orders o
+			WHERE status = 'pending_payment' AND expires_at <= $1
+				AND NOT EXISTS (SELECT 1 FROM orders.payments p WHERE p.order_id = o.id AND p.status = 'pending')
 			ORDER BY expires_at
 			LIMIT $2
 			FOR UPDATE SKIP LOCKED
@@ -246,7 +247,7 @@ func (s *OrderRepo) CancelExpired(ctx context.Context, deadline, now time.Time, 
 		)
 		INSERT INTO orders.order_status_history (order_id, from_status, to_status, reason, created_at)
 		SELECT id, $3, $4, $5, $1 FROM cancelled`,
-		now, limit, domain.StatusPendingPayment, domain.StatusCancelled, domain.ReasonPaymentExpired, deadline)
+		now, limit, domain.StatusPendingPayment, domain.StatusCancelled, domain.ReasonPaymentExpired)
 	if err != nil {
 		return 0, fmt.Errorf("cancel expired orders: %w", err)
 	}

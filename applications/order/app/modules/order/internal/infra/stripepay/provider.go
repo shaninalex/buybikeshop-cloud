@@ -3,6 +3,7 @@ package stripepay
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -95,24 +96,50 @@ func (p *Provider) ParseEvent(payload []byte, signature string) (domain.PaymentE
 		return res, nil
 	}
 
-	var session struct {
-		ID            string `json:"id"`
-		PaymentStatus string `json:"payment_status"`
-		AmountTotal   int64  `json:"amount_total"`
-		Currency      string `json:"currency"`
-	}
+	var session checkoutSession
 	if err := json.Unmarshal(event.Data.Raw, &session); err != nil {
 		return domain.PaymentEvent{}, fmt.Errorf("stripe: decode checkout session: %w", err)
 	}
-	res.PaymentRef = session.ID
-	res.AmountMinor = session.AmountTotal
-	res.Currency = strings.ToUpper(session.Currency)
+	session.applyTo(&res)
+	return res, nil
+}
+
+func (p *Provider) GetEvent(ctx context.Context, ref string) (domain.PaymentEvent, error) {
+	session, err := p.client.V1CheckoutSessions.Retrieve(ctx, ref, nil)
+	if stripeErr, ok := errors.AsType[*stripe.Error](err); ok && stripeErr.HTTPStatusCode == http.StatusNotFound {
+		return domain.PaymentEvent{}, domain.ErrPaymentNotFound
+	}
+	if err != nil {
+		return domain.PaymentEvent{}, fmt.Errorf("stripe: retrieve checkout session: %w", err)
+	}
+	res := domain.PaymentEvent{Type: "reconciliation"}
+	checkoutSession{
+		ID:            session.ID,
+		Status:        session.Status,
+		PaymentStatus: session.PaymentStatus,
+		AmountTotal:   session.AmountTotal,
+		Currency:      session.Currency,
+	}.applyTo(&res)
+	return res, nil
+}
+
+type checkoutSession struct {
+	ID            string                              `json:"id"`
+	Status        stripe.CheckoutSessionStatus        `json:"status"`
+	PaymentStatus stripe.CheckoutSessionPaymentStatus `json:"payment_status"`
+	AmountTotal   int64                               `json:"amount_total"`
+	Currency      stripe.Currency                     `json:"currency"`
+}
+
+func (session checkoutSession) applyTo(event *domain.PaymentEvent) {
+	event.PaymentRef = session.ID
+	event.AmountMinor = session.AmountTotal
+	event.Currency = strings.ToUpper(string(session.Currency))
 
 	switch {
-	case event.Type == stripe.EventTypeCheckoutSessionExpired:
-		res.Kind = domain.PaymentEventExpired
-	case session.PaymentStatus == string(stripe.CheckoutSessionPaymentStatusPaid):
-		res.Kind = domain.PaymentEventSucceeded
+	case session.PaymentStatus == stripe.CheckoutSessionPaymentStatusPaid:
+		event.Kind = domain.PaymentEventSucceeded
+	case session.Status == stripe.CheckoutSessionStatusExpired:
+		event.Kind = domain.PaymentEventExpired
 	}
-	return res, nil
 }

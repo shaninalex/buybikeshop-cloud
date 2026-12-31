@@ -6,7 +6,11 @@ API reference: run `make order_docs` and open <http://localhost:8091>. The page 
 ## Payments
 
 Customers pay on a page hosted by Stripe (Checkout). An order becomes `paid` only by the
-`checkout.session.completed` webhook, never by the customer returning to the shop.
+`checkout.session.completed` webhook or reconciliation, never by the customer returning to the shop.
+
+If a webhook is lost, a job that runs every 5 minutes asks Stripe about payments pending for more than
+10 minutes and applies the answer. An order with a pending payment is never cancelled, so a paid order
+cannot be cancelled because of a lost webhook or while Stripe is unavailable.
 
 Local setup, test mode only:
 

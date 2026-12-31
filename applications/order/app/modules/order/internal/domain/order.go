@@ -11,7 +11,12 @@ const Currency = "EUR"
 
 type Status string
 
-const StatusPendingPayment Status = "pending_payment"
+const (
+	StatusPendingPayment Status = "pending_payment"
+	StatusCancelled      Status = "cancelled"
+)
+
+const ReasonPaymentExpired = "payment_expired"
 
 type Customer struct {
 	Email    string

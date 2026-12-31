@@ -186,3 +186,33 @@ func (s *OrderRepo) listItems(ctx context.Context, orderID int64) ([]domain.Item
 	}
 	return items, nil
 }
+
+// CancelExpired also frees the idempotency keys: a customer who retries the same
+// checkout later must get a new order, not the cancelled one.
+func (s *OrderRepo) CancelExpired(ctx context.Context, now time.Time, limit int) (int, error) {
+	tag, err := s.db.From(ctx).Exec(ctx, `
+		WITH expired AS (
+			SELECT id FROM orders.orders
+			WHERE status = 'pending_payment' AND expires_at <= $1
+			ORDER BY expires_at
+			LIMIT $2
+			FOR UPDATE SKIP LOCKED
+		), cancelled AS (
+			UPDATE orders.orders o
+			SET status = $4, version = o.version + 1, updated_at = $1
+			FROM expired
+			WHERE o.id = expired.id
+			RETURNING o.id
+		), freed_keys AS (
+			DELETE FROM orders.idempotency_keys k
+			USING cancelled
+			WHERE k.order_id = cancelled.id
+		)
+		INSERT INTO orders.order_status_history (order_id, from_status, to_status, reason, created_at)
+		SELECT id, $3, $4, $5, $1 FROM cancelled`,
+		now, limit, domain.StatusPendingPayment, domain.StatusCancelled, domain.ReasonPaymentExpired)
+	if err != nil {
+		return 0, fmt.Errorf("cancel expired orders: %w", err)
+	}
+	return int(tag.RowsAffected()), nil
+}

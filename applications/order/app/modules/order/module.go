@@ -23,8 +23,9 @@ type Deps struct {
 }
 
 type Module struct {
-	createOrder *handlers.CreateOrder
-	getOrder    *handlers.GetOrder
+	createOrder         *handlers.CreateOrder
+	getOrder            *handlers.GetOrder
+	cancelExpiredOrders *handlers.CancelExpiredOrders
 }
 
 func New(d Deps) *Module {
@@ -36,7 +37,8 @@ func New(d Deps) *Module {
 			catalogapi.New(d.CatalogAPI),
 			d.Clock, d.Log, d.ExpiryTTL,
 		),
-		getOrder: handlers.NewGetOrder(orders),
+		getOrder:            handlers.NewGetOrder(orders),
+		cancelExpiredOrders: handlers.NewCancelExpiredOrders(orders, d.Clock),
 	}
 }
 
@@ -45,6 +47,7 @@ func (m *Module) Name() string { return "order" }
 func (m *Module) Register(a *appcore.App) error {
 	return errors.Join(
 		bus.RegisterCommand(a.Commands, m.createOrder.Handle),
+		bus.RegisterCommand(a.Commands, m.cancelExpiredOrders.Handle),
 		bus.RegisterQuery(a.Queries, m.getOrder.Handle),
 	)
 }

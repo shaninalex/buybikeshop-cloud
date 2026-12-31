@@ -14,7 +14,7 @@ Imagine **BuyBikeShop** as a bicycle and parts retailer that has just grown into
 
 How would a real business start?
 1. **Step 1 (done):** Launch a public storefront (`storefront`) backed by a product catalog (`catalog`) so visitors can browse bikes and parts, filter by category and brand, search models, and inspect available variants and prices.
-2. **Step 2 (current stage — orders):** Visitors can now put items in a cart and **place an order as a guest**: the `order` service takes prices from the catalog, saves the order, and gives the customer a private link to its status page. **They cannot pay for it yet**, so every order stays in "awaiting payment". Before investing in complex customer accounts, warehouse inventory, or backoffice tools, the business needs the rest of the **purchase loop** — payment and a confirmation email — to validate the online channel as quickly as possible.
+2. **Step 2 (current stage — orders):** Visitors can now put items in a cart and **place an order as a guest**: the `order` service takes prices from the catalog, saves the order, and gives the customer a private link to its status page. **They cannot pay for it yet**, so every order waits for payment and is cancelled automatically after 30 minutes. Before investing in complex customer accounts, warehouse inventory, or backoffice tools, the business needs the rest of the **purchase loop** — payment and a confirmation email — to validate the online channel as quickly as possible.
 3. **Next steps:** Once purchasing is live, the platform evolves organically into dedicated customer accounts, warehouse inventory with stock reservations, an employee backoffice with strict role-based permissions, security hardening, load testing, and cloud deployment.
 
 ---

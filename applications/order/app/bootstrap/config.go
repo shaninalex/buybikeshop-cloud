@@ -86,7 +86,7 @@ func LoadConfigWith(lookupEnv func(string) string, secrets secure.Source) (Confi
 			Timeout: 5 * time.Second,
 			Retries: 2,
 		},
-		OrderExpiryTTL: 30 * time.Minute,
+		OrderExpiryTTL: 2 * time.Hour,
 		Telemetry: telemetry.Config{
 			ServiceName:    serviceName,
 			ServiceVersion: Version,

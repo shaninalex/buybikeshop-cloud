@@ -5,7 +5,9 @@ import (
 	"buybikeshop/libs/go/appcore"
 	"buybikeshop/libs/go/httpx"
 	middlewares2 "buybikeshop/libs/go/httpx/middlewares"
+	"context"
 	"fmt"
+	"sync"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -48,6 +50,13 @@ func serveCmd(instance func() *Instance) *cobra.Command {
 				_ = main.Close()
 				return err
 			}
+
+			// The job must stop before the caller closes the database.
+			jobsCtx, stopJobs := context.WithCancel(cmd.Context())
+			var jobs sync.WaitGroup
+			jobs.Go(func() { app.cancelExpiredOrders(jobsCtx) })
+			defer jobs.Wait()
+			defer stopJobs()
 
 			return httpx.Serve(cmd.Context(), app.Log, httpShutdownTimeout, main, admin)
 		},

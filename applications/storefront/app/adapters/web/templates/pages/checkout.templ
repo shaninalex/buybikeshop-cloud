@@ -1,0 +1,24 @@
+package pages
+
+import (
+	"buybikeshop/applications/storefront/app/adapters/web/dto"
+	"buybikeshop/applications/storefront/app/adapters/web/templates/layouts"
+	"buybikeshop/applications/storefront/app/adapters/web/templates/widgets"
+)
+
+templ Checkout(page dto.CheckoutPage) {
+	@layouts.Base("Checkout") {
+		<h1 class="text-3xl fw-bold mb-4">Checkout</h1>
+		if page.Message != "" {
+			<div class="alert theme-warning mb-4" role="alert">{ page.Message }</div>
+		}
+		<div class="row g-4">
+			<section class="lg:col-8" aria-label="Contact and shipping details">
+				@widgets.CheckoutForm(page.Form, page.Errors)
+			</section>
+			<aside class="lg:col-4">
+				@widgets.CheckoutSummary(page.Cart)
+			</aside>
+		</div>
+	}
+}

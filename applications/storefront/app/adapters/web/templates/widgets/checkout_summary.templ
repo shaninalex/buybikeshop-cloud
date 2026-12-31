@@ -1,0 +1,29 @@
+package widgets
+
+import (
+	"buybikeshop/applications/storefront/app/adapters/web/dto"
+	"strconv"
+)
+
+templ CheckoutSummary(cart dto.CartDTO) {
+	<div class="card">
+		<div class="card-header fw-semibold">Your order</div>
+		<div class="card-body">
+			<ul class="list-unstyled mb-3">
+				for _, item := range cart.Items {
+					<li class="d-flex justify-content-between gap-3 mb-3">
+						<div class="min-w-0">
+							<div class="fw-semibold">{ item.Product.Title }</div>
+							<div class="text-sm fg-2">{ item.Variant.Title } · { strconv.Itoa(item.Quantity) } × { item.Variant.Price.String() }</div>
+						</div>
+						<span class="text-nowrap">{ item.LineTotal.String() }</span>
+					</li>
+				}
+			</ul>
+			<div class="d-flex justify-content-between border-top pt-3 text-lg fw-bold">
+				<span>Subtotal</span>
+				<span>{ cart.Subtotal.String() }</span>
+			</div>
+		</div>
+	</div>
+}

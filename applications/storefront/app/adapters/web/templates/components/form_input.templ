@@ -1,0 +1,46 @@
+package components
+
+import "strconv"
+
+type FormInputProps struct {
+	Name         string
+	Label        string
+	Type         string
+	Value        string
+	Error        error
+	Autocomplete string
+	MaxLength    int
+	Optional     bool
+}
+
+templ FormInput(p FormInputProps) {
+	<div class="form-field">
+		<label for={ p.Name } class="form-label">
+			{ p.Label }
+			if p.Optional {
+				<span class="fg-3">(optional)</span>
+			}
+		</label>
+		<input
+			type={ p.Type }
+			id={ p.Name }
+			name={ p.Name }
+			value={ p.Value }
+			class={ "form-control", templ.KV("is-invalid", p.Error != nil) }
+			autocomplete={ p.Autocomplete }
+			maxlength={ strconv.Itoa(p.MaxLength) }
+			required?={ !p.Optional }
+			if p.Error != nil {
+				aria-invalid="true"
+				aria-describedby={ p.Name + "-error" }
+			}
+		/>
+		@FormError(p.Name, p.Error)
+	</div>
+}
+
+templ FormError(name string, err error) {
+	if err != nil {
+		<div id={ name + "-error" } class="invalid-feedback">{ err.Error() }</div>
+	}
+}

@@ -17,7 +17,7 @@ templ CartSummary(cart dto.CartDTO) {
 				<span>Subtotal</span>
 				<span>{ cart.Subtotal.String() }</span>
 			</div>
-			<button type="button" class="btn-solid theme-primary w-100">Proceed to checkout</button>
+			<a href="/checkout" class="btn-solid theme-primary w-100">Proceed to checkout</a>
 		</div>
 	</div>
 }

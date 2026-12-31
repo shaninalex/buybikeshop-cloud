@@ -1,0 +1,95 @@
+package widgets
+
+import (
+	"buybikeshop/applications/storefront/app/adapters/web/dto"
+	"buybikeshop/applications/storefront/app/adapters/web/templates/components"
+
+	validation "github.com/go-ozzo/ozzo-validation/v4"
+)
+
+templ CheckoutForm(form dto.CheckoutForm, errors validation.Errors) {
+	<form method="post" action="/checkout">
+		<div class="card mb-4">
+			<div class="card-header fw-semibold">Contact details</div>
+			<div class="card-body">
+				<div class="row g-3">
+					<div class="col-12">
+						@components.FormInput(components.FormInputProps{
+							Name: "email", Label: "Email", Type: "email", Value: form.Email, Error: errors["email"],
+							Autocomplete: "email", MaxLength: dto.MaxEmailLength,
+						})
+					</div>
+					<div class="col-12 md:col-6">
+						@components.FormInput(components.FormInputProps{
+							Name: "full_name", Label: "Full name", Type: "text", Value: form.FullName, Error: errors["full_name"],
+							Autocomplete: "name", MaxLength: dto.MaxNameLength,
+						})
+					</div>
+					<div class="col-12 md:col-6">
+						@components.FormInput(components.FormInputProps{
+							Name: "phone", Label: "Phone", Type: "tel", Value: form.Phone, Error: errors["phone"],
+							Autocomplete: "tel", MaxLength: dto.MaxPhoneLength, Optional: true,
+						})
+					</div>
+				</div>
+			</div>
+		</div>
+		<div class="card mb-4">
+			<div class="card-header fw-semibold">Shipping address</div>
+			<div class="card-body">
+				<div class="row g-3">
+					<div class="col-12">
+						<div class="form-field">
+							<label for="country" class="form-label">Country</label>
+							<select
+								id="country"
+								name="country"
+								class={ "form-control", templ.KV("is-invalid", errors["country"] != nil) }
+								autocomplete="country"
+								required
+								if errors["country"] != nil {
+									aria-invalid="true"
+									aria-describedby="country-error"
+								}
+							>
+								<option value="">Choose a country</option>
+								for _, c := range dto.ShippingCountries {
+									<option value={ c.Code } selected?={ c.Code == form.Country }>{ c.Name }</option>
+								}
+							</select>
+							@components.FormError("country", errors["country"])
+						</div>
+					</div>
+					<div class="col-12">
+						@components.FormInput(components.FormInputProps{
+							Name: "line1", Label: "Address", Type: "text", Value: form.Line1, Error: errors["line1"],
+							Autocomplete: "address-line1", MaxLength: dto.MaxLineLength,
+						})
+					</div>
+					<div class="col-12">
+						@components.FormInput(components.FormInputProps{
+							Name: "line2", Label: "Apartment, floor, etc.", Type: "text", Value: form.Line2, Error: errors["line2"],
+							Autocomplete: "address-line2", MaxLength: dto.MaxLineLength, Optional: true,
+						})
+					</div>
+					<div class="col-12 md:col-8">
+						@components.FormInput(components.FormInputProps{
+							Name: "city", Label: "City", Type: "text", Value: form.City, Error: errors["city"],
+							Autocomplete: "address-level2", MaxLength: dto.MaxCityLength,
+						})
+					</div>
+					<div class="col-12 md:col-4">
+						@components.FormInput(components.FormInputProps{
+							Name: "postcode", Label: "Postal code", Type: "text", Value: form.Postcode, Error: errors["postcode"],
+							Autocomplete: "postal-code", MaxLength: dto.MaxPostcodeLength,
+						})
+					</div>
+				</div>
+			</div>
+		</div>
+		<div class="d-flex justify-content-between align-items-center">
+			<a href="/cart" class="btn-text theme-secondary">Back to cart</a>
+			<button type="submit" class="btn-solid theme-primary">Place order</button>
+		</div>
+	</form>
+}

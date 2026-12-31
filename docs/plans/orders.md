@@ -595,7 +595,7 @@ All dashboards and alert rules live as versioned files in the repo—no manual c
 
 ## 5. Testing Strategy
 
-Follows the repository's existing toolchain (`ginkgo/v2`, `gomega`, `testify`, `go test -race ./...` in `.gitlab-ci.yml`):
+Follows the repository's existing toolchain (`ginkgo/v2`, `gomega`, `testify`, `go test -race ./...` in `.github/workflows/test.yml`):
 
 - **Unit tests (fast, no external dependencies):**
   - `libs/go/money`: decimal parsing/formatting, overflow, currency mismatches;

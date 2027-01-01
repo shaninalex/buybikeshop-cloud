@@ -15,6 +15,7 @@ The order of stages mirrors how a real business grows: first validate the abilit
 | `[x]` | **1. Catalog (`catalog`)** | Single source of truth for products, variants, brands, categories, and prices. |
 | `[x]` | **2. Storefront (`storefront`)** | Public website for browsing, searching, and filtering the catalog. |
 | `[~]` | **3. Orders (`orders` + cart + payments + notifications)** | **Current stage.** End-to-end guest checkout, payment processing, email notifications, and full observability. |
+| `[ ]` | **4.0. Primitive Admin Panel (`admin`)** | Minimal internal UI to see orders, their statuses and payments. |
 | `[ ]` | **4. Customers (`customers`)** | Customer accounts, sign-up/sign-in, address book, order history, and claiming guest orders. |
 | `[ ]` | **5. Inventory (`inventory`)** | Stock levels per variant, order reservations, and saga compensation on cancellation/expiry. |
 | `[ ]` | **6. Backoffice (`backoffice`)** | Internal operations UI/API: catalog management, order fulfillment, refunds. |
@@ -49,6 +50,16 @@ Goal: let visitors **place and pay for real orders** without requiring account r
 - **Payments:** `payments` module inside `orders` behind a `PaymentProvider` port (extractable into its own service later), Stripe integration (test mode), webhook signature verification, deduplication, and a reconciliation job.
 - **Messaging & Notifications:** `libs/go/messaging` (RabbitMQ with retry/DLQ), `libs/go/outbox` (transactional outbox), and the first event-only service `applications/notifications` (emails via Mailpit).
 - **Platform Foundations:** per-service DB schemas/roles/migrations, end-to-end distributed tracing (Tempo), log collection with `trace_id` correlation (Loki + Alloy), dashboards as code, initial alerts, and SLOs.
+
+### 4.0. Primitive Admin Panel (`admin`) — `[ ]` Planned
+> Checklist: **[todo.md](./todo.md)**
+
+Why: once real orders flow, the only way to see what happened to them is raw SQL against `orders`. This stage is **not** the real admin panel — it is a deliberately primitive stopgap until `backoffice` (stage 6) and staff auth (stage 7) exist.
+- Small server-rendered UI (`templ` + Bootstrap, same stack as `storefront`) reading data through the `orders` internal API, never directly from the DB.
+- Orders list (newest first, filter by status, search by order number / email) and order detail: items, shipping address, status history, payment attempts.
+- Manual status actions already planned for the internal endpoint: `paid → shipped`, `shipped → completed`, cancel.
+- Reachable only on the internal network, guarded by a single shared credential (HTTP Basic Auth from config); no roles, no audit log.
+- Thrown away or absorbed into `backoffice` in stage 6.
 
 ### 4. Customers (`customers`) — `[ ]` Planned
 - Separate customer identity system (e.g., Ory Kratos with a dedicated customer identity schema, strictly isolated from employees).

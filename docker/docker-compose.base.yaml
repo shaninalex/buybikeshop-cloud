@@ -29,7 +29,6 @@ services:
     image: rabbitmq:4.4.2
     ports:
       - 5672:5672
-      - 15672:15672
 
   mailpit:
     image: axllent/mailpit:latest

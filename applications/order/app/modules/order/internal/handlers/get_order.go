@@ -7,7 +7,7 @@ import (
 
 	"buybikeshop/applications/order/app/modules/order/contract"
 	"buybikeshop/applications/order/app/modules/order/internal/domain"
-	"buybikeshop/libs/go/errs"
+	"buybikeshop/pkg/errs"
 )
 
 var publicToken = regexp.MustCompile(`^[A-Za-z0-9_-]{43}$`)

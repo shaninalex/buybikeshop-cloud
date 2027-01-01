@@ -2,9 +2,9 @@ package bootstrap_test
 
 import (
 	"buybikeshop/applications/catalog/app/bootstrap"
-	"buybikeshop/libs/go/database"
-	"buybikeshop/libs/go/secure"
-	"buybikeshop/libs/go/telemetry"
+	"buybikeshop/pkg/database"
+	"buybikeshop/pkg/secure"
+	"buybikeshop/pkg/telemetry"
 	"context"
 	"fmt"
 	"os"

@@ -3,8 +3,8 @@ package api
 import (
 	"buybikeshop/applications/order/app/adapters/api/handler/order"
 	"buybikeshop/applications/order/app/adapters/api/handler/payment"
-	"buybikeshop/libs/go/appcore"
-	"buybikeshop/libs/go/httpx"
+	"buybikeshop/pkg/appcore"
+	"buybikeshop/pkg/httpx"
 )
 
 const prefix = "/api/v1"

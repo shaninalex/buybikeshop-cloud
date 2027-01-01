@@ -14,7 +14,7 @@ import (
 	"github.com/stripe/stripe-go/v87/webhook"
 
 	"buybikeshop/applications/order/app/modules/order/internal/domain"
-	"buybikeshop/libs/go/secure"
+	"buybikeshop/pkg/secure"
 )
 
 type Config struct {

@@ -3,10 +3,10 @@ package catalog
 import (
 	"buybikeshop/applications/storefront/app/modules/catalog/internal/datasource/catalogapi"
 	"buybikeshop/applications/storefront/app/modules/catalog/internal/handlers"
-	"buybikeshop/libs/go/appcore"
-	"buybikeshop/libs/go/appcore/bus"
-	"buybikeshop/libs/go/clock"
-	"buybikeshop/libs/go/httpclient"
+	"buybikeshop/pkg/appcore"
+	"buybikeshop/pkg/appcore/bus"
+	"buybikeshop/pkg/clock"
+	"buybikeshop/pkg/httpclient"
 	"errors"
 	"log/slog"
 )

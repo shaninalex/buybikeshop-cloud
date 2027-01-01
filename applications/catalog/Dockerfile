@@ -8,7 +8,7 @@ WORKDIR /build
 COPY go.mod go.sum ./
 RUN go mod download
 
-COPY libs ./libs
+COPY pkg ./pkg
 COPY applications/catalog ./applications/catalog
 
 ARG VERSION=dev

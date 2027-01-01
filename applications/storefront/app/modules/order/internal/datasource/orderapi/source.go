@@ -6,7 +6,7 @@ import (
 
 	"buybikeshop/applications/storefront/app/modules/order/contract"
 	"buybikeshop/applications/storefront/app/modules/order/internal/domain"
-	"buybikeshop/libs/go/httpclient"
+	"buybikeshop/pkg/httpclient"
 )
 
 type remoteLine struct {

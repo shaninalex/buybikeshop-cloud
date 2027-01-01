@@ -15,8 +15,8 @@ import (
 
 	"buybikeshop/applications/order/app/modules/order/contract"
 	"buybikeshop/applications/order/app/modules/order/internal/domain"
-	"buybikeshop/libs/go/clock"
-	"buybikeshop/libs/go/errs"
+	"buybikeshop/pkg/clock"
+	"buybikeshop/pkg/errs"
 )
 
 const idempotencyKeyTTL = 24 * time.Hour

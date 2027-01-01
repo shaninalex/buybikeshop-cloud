@@ -8,8 +8,8 @@ import (
 
 	"buybikeshop/applications/order/app/modules/order/contract"
 	"buybikeshop/applications/order/app/modules/order/internal/domain"
-	"buybikeshop/libs/go/clock"
-	"buybikeshop/libs/go/errs"
+	"buybikeshop/pkg/clock"
+	"buybikeshop/pkg/errs"
 )
 
 // Stripe accepts 30 minutes to 24 hours; the margin covers clock skew and latency.

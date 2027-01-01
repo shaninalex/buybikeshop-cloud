@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"buybikeshop/applications/order/app/modules/order/contract"
-	"buybikeshop/libs/go/appcore"
+	"buybikeshop/pkg/appcore"
 )
 
 type job struct {

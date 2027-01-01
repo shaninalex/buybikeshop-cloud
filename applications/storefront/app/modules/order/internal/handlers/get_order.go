@@ -3,7 +3,7 @@ package handlers
 import (
 	"buybikeshop/applications/storefront/app/modules/order/contract"
 	"buybikeshop/applications/storefront/app/modules/order/internal/domain"
-	"buybikeshop/libs/go/errs"
+	"buybikeshop/pkg/errs"
 	"context"
 	"regexp"
 )

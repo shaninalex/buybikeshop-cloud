@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"buybikeshop/applications/storefront/app/modules/catalog/internal/domain"
-	"buybikeshop/libs/go/httpclient"
+	"buybikeshop/pkg/httpclient"
 )
 
 type remoteBrand struct {

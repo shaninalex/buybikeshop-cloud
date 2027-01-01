@@ -5,8 +5,8 @@ import (
 	"buybikeshop/applications/catalog/app/adapters/api/handler/category"
 	"buybikeshop/applications/catalog/app/adapters/api/handler/product"
 	"buybikeshop/applications/catalog/app/adapters/api/handler/variant"
-	"buybikeshop/libs/go/appcore"
-	"buybikeshop/libs/go/httpx"
+	"buybikeshop/pkg/appcore"
+	"buybikeshop/pkg/httpx"
 )
 
 const prefix = "/api/v1"

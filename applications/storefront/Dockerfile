@@ -8,7 +8,7 @@ WORKDIR /build
 COPY go.mod go.sum ./
 RUN go mod download
 
-COPY libs ./libs
+COPY pkg ./pkg
 COPY applications/storefront ./applications/storefront
 
 # keep *_templ.go in sync with *.templ even if someone forgot to regenerate

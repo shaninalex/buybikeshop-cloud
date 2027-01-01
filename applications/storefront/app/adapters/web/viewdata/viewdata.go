@@ -12,8 +12,8 @@ import (
 	"sync"
 
 	"buybikeshop/applications/storefront/app/adapters/web/dto"
-	"buybikeshop/libs/go/appcore"
-	"buybikeshop/libs/go/httpx"
+	"buybikeshop/pkg/appcore"
+	"buybikeshop/pkg/httpx"
 )
 
 var (

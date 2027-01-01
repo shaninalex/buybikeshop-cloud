@@ -30,8 +30,8 @@ jobs:
             path: applications/order
           - name: storefront
             path: applications/storefront
-          - name: libs-go
-            path: libs/go
+          - name: pkg
+            path: pkg
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7

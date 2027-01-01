@@ -3,9 +3,9 @@ package order
 import (
 	"buybikeshop/applications/storefront/app/modules/order/internal/datasource/orderapi"
 	"buybikeshop/applications/storefront/app/modules/order/internal/handlers"
-	"buybikeshop/libs/go/appcore"
-	"buybikeshop/libs/go/appcore/bus"
-	"buybikeshop/libs/go/httpclient"
+	"buybikeshop/pkg/appcore"
+	"buybikeshop/pkg/appcore/bus"
+	"buybikeshop/pkg/httpclient"
 	"errors"
 )
 

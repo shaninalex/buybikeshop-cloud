@@ -1,7 +1,7 @@
 package storage
 
 import (
-	"buybikeshop/libs/go/errs"
+	"buybikeshop/pkg/errs"
 	"context"
 	"errors"
 	"fmt"
@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"buybikeshop/applications/catalog/app/modules/catalog/internal/domain"
-	"buybikeshop/libs/go/database"
+	"buybikeshop/pkg/database"
 )
 
 type ProductRepo struct {

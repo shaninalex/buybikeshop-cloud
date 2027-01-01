@@ -2,9 +2,9 @@ package bootstrap
 
 import (
 	"buybikeshop/applications/catalog/app/adapters/api"
-	"buybikeshop/libs/go/appcore"
-	"buybikeshop/libs/go/httpx"
-	middlewares2 "buybikeshop/libs/go/httpx/middlewares"
+	"buybikeshop/pkg/appcore"
+	"buybikeshop/pkg/httpx"
+	middlewares2 "buybikeshop/pkg/httpx/middlewares"
 	"fmt"
 	"time"
 

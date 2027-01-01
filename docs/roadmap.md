@@ -48,7 +48,7 @@ Goal: let visitors **place and pay for real orders** without requiring account r
 - **Cart:** Redis-backed storage owned by `storefront`, cookie session, add/update/remove items, live prices from `catalog`.
 - **Orders service (`applications/orders`):** idempotent order creation (`Idempotency-Key`), server-side price lookup, item and shipping address snapshots, human-friendly order number `BBS-YYYY-NNNNNN` and unguessable `public_token` for guest access, domain state machine (`pending_payment` → `paid` → `shipped` → `completed` / `cancelled` / `refunded`).
 - **Payments:** `payments` module inside `orders` behind a `PaymentProvider` port (extractable into its own service later), Stripe integration (test mode), webhook signature verification, deduplication, and a reconciliation job.
-- **Messaging & Notifications:** `libs/go/messaging` (RabbitMQ with retry/DLQ), `libs/go/outbox` (transactional outbox), and the first event-only service `applications/notifications` (emails via Mailpit).
+- **Messaging & Notifications:** `pkg/messaging` (RabbitMQ with retry/DLQ), `pkg/outbox` (transactional outbox), and the first event-only service `applications/notifications` (emails via Mailpit).
 - **Platform Foundations:** per-service DB schemas/roles/migrations, end-to-end distributed tracing (Tempo), log collection with `trace_id` correlation (Loki + Alloy), dashboards as code, initial alerts, and SLOs.
 
 ### 4.0. Primitive Admin Panel (`admin`) — `[ ]` Planned

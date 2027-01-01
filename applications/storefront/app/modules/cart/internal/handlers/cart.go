@@ -2,7 +2,7 @@ package handlers
 
 import (
 	"buybikeshop/applications/storefront/app/modules/cart/contract"
-	"buybikeshop/libs/go/errs"
+	"buybikeshop/pkg/errs"
 	"cmp"
 	"context"
 	"crypto/rand"

@@ -4,9 +4,9 @@ import (
 	"buybikeshop/applications/storefront/app/modules/cart"
 	"buybikeshop/applications/storefront/app/modules/catalog"
 	"buybikeshop/applications/storefront/app/modules/order"
-	"buybikeshop/libs/go/appcore"
-	"buybikeshop/libs/go/clock"
-	"buybikeshop/libs/go/httpclient"
+	"buybikeshop/pkg/appcore"
+	"buybikeshop/pkg/clock"
+	"buybikeshop/pkg/httpclient"
 	"log/slog"
 
 	"github.com/redis/go-redis/v9"

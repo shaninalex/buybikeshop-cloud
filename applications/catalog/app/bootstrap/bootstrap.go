@@ -1,17 +1,17 @@
 package bootstrap
 
 import (
-	"buybikeshop/libs/go/appcore"
-	bus2 "buybikeshop/libs/go/appcore/bus"
-	"buybikeshop/libs/go/clock"
-	telemetry2 "buybikeshop/libs/go/telemetry"
+	"buybikeshop/pkg/appcore"
+	bus2 "buybikeshop/pkg/appcore/bus"
+	"buybikeshop/pkg/clock"
+	telemetry2 "buybikeshop/pkg/telemetry"
 	"context"
 	"errors"
 	"fmt"
 	"log/slog"
 	"os"
 
-	"buybikeshop/libs/go/database"
+	"buybikeshop/pkg/database"
 )
 
 // Instance - is the application instance. It links everything together

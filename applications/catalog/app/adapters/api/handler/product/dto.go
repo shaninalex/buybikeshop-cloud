@@ -4,7 +4,7 @@ import (
 	"time"
 
 	"buybikeshop/applications/catalog/app/modules/catalog/contract"
-	"buybikeshop/libs/go/money"
+	"buybikeshop/pkg/money"
 )
 
 type brandDTO struct {

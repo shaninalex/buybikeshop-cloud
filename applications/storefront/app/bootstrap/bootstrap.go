@@ -1,12 +1,12 @@
 package bootstrap
 
 import (
-	"buybikeshop/libs/go/appcore"
-	bus2 "buybikeshop/libs/go/appcore/bus"
-	"buybikeshop/libs/go/clock"
-	"buybikeshop/libs/go/httpclient"
-	"buybikeshop/libs/go/redisx"
-	telemetry2 "buybikeshop/libs/go/telemetry"
+	"buybikeshop/pkg/appcore"
+	bus2 "buybikeshop/pkg/appcore/bus"
+	"buybikeshop/pkg/clock"
+	"buybikeshop/pkg/httpclient"
+	"buybikeshop/pkg/redisx"
+	telemetry2 "buybikeshop/pkg/telemetry"
 	"context"
 	"errors"
 	"fmt"

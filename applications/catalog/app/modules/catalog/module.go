@@ -1,15 +1,15 @@
 package catalog
 
 import (
-	"buybikeshop/libs/go/appcore"
-	"buybikeshop/libs/go/appcore/bus"
-	"buybikeshop/libs/go/clock"
+	"buybikeshop/pkg/appcore"
+	"buybikeshop/pkg/appcore/bus"
+	"buybikeshop/pkg/clock"
 	"errors"
 	"log/slog"
 
 	"buybikeshop/applications/catalog/app/modules/catalog/internal/handlers"
 	"buybikeshop/applications/catalog/app/modules/catalog/internal/infra/storage"
-	"buybikeshop/libs/go/database"
+	"buybikeshop/pkg/database"
 )
 
 type Deps struct {

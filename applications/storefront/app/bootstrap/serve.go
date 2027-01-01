@@ -2,9 +2,9 @@ package bootstrap
 
 import (
 	"buybikeshop/applications/storefront/app/adapters/web"
-	"buybikeshop/libs/go/appcore"
-	httpx2 "buybikeshop/libs/go/httpx"
-	middlewares2 "buybikeshop/libs/go/httpx/middlewares"
+	"buybikeshop/pkg/appcore"
+	httpx2 "buybikeshop/pkg/httpx"
+	middlewares2 "buybikeshop/pkg/httpx/middlewares"
 	"time"
 
 	"github.com/spf13/cobra"

@@ -1,8 +1,8 @@
 package category
 
 import (
-	"buybikeshop/libs/go/appcore"
-	httpx2 "buybikeshop/libs/go/httpx"
+	"buybikeshop/pkg/appcore"
+	httpx2 "buybikeshop/pkg/httpx"
 	"net/http"
 
 	"buybikeshop/applications/catalog/app/modules/catalog/contract"

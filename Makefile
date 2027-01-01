@@ -12,6 +12,7 @@ PRODUCTS_API_URL ?= http://localhost:8081/api/v1
 STOREFRONT_URL ?= http://localhost:8080
 ORDERS_API_URL ?= http://localhost:8082/api/v1
 REDIS_URL ?= redis://localhost:6379/0
+RABBITMQ_URL ?= amqp://guest:guest@localhost:5672/
 VERSION ?= dev
 
 migrate_create:

@@ -6,7 +6,7 @@ import (
 	"log/slog"
 
 	"buybikeshop/applications/order/app/modules/order/internal/domain"
-	"buybikeshop/libs/go/clock"
+	"buybikeshop/pkg/clock"
 )
 
 // PaymentEvents applies what the provider says about a payment, no matter whether

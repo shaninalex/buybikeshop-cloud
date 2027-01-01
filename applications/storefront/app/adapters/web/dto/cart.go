@@ -6,7 +6,7 @@ import (
 
 	cart "buybikeshop/applications/storefront/app/modules/cart/contract"
 	catalog "buybikeshop/applications/storefront/app/modules/catalog/contract"
-	"buybikeshop/libs/go/money"
+	"buybikeshop/pkg/money"
 )
 
 type CartItemDTO struct {

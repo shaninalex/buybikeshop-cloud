@@ -8,8 +8,8 @@ import (
 	"strings"
 
 	"buybikeshop/applications/order/app/modules/order/internal/domain"
-	"buybikeshop/libs/go/httpclient"
-	"buybikeshop/libs/go/money"
+	"buybikeshop/pkg/httpclient"
+	"buybikeshop/pkg/money"
 )
 
 type remoteVariant struct {

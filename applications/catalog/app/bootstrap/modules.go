@@ -1,12 +1,12 @@
 package bootstrap
 
 import (
-	"buybikeshop/libs/go/appcore"
-	"buybikeshop/libs/go/clock"
+	"buybikeshop/pkg/appcore"
+	"buybikeshop/pkg/clock"
 	"log/slog"
 
 	"buybikeshop/applications/catalog/app/modules/catalog"
-	"buybikeshop/libs/go/database"
+	"buybikeshop/pkg/database"
 )
 
 type buildModulesDeps struct {

@@ -27,12 +27,12 @@ This plan reflects what is **already implemented** in the codebase so we avoid d
 ### Already Done
 - **Base infrastructure (`services/docker-compose.base.yaml`):** Postgres 19, Redis 7.4.0, RabbitMQ 4.3.5, Mailpit.
 - **Core observability stack (`services/docker-compose.observability.yaml`):** already extracted into a separate compose file; Prometheus 3.5, Grafana Tempo 2.8 (OTLP 4317/4318), Grafana 12.1 with provisioned datasources (`Prometheus`, `Tempo`), and an initial dashboard (`resources/grafana/provisioning/dashboards/json/buybikeshop-services.json`).
-- **Application metrics:** `libs/go/telemetry` exports Prometheus/OTLP metrics and Go runtime metrics; `catalog` and `storefront` expose `/metrics` and `/healthz` on admin port `:9090`, HTTP RED metrics (`libs/go/httpx/middlewares/metrics.go`), bus metrics (`libs/go/telemetry/bus.go`), and HTTP client metrics (`applications/storefront/app/platform/httpclient`).
+- **Application metrics:** `pkg/telemetry` exports Prometheus/OTLP metrics and Go runtime metrics; `catalog` and `storefront` expose `/metrics` and `/healthz` on admin port `:9090`, HTTP RED metrics (`pkg/httpx/middlewares/metrics.go`), bus metrics (`pkg/telemetry/bus.go`), and HTTP client metrics (`applications/storefront/app/platform/httpclient`).
 - **Money representation:** `catalog`'s domain `Money` already stores amounts in minor units (`int64`), while OpenAPI serializes them as decimal strings (`"1299.00"`, `currency: "EUR"`).
 
 ### Remaining Work Covered by This Plan
 - **DB & migrations:** all migrations still live in a flat `resources/migrations/` directory, and `resources/create_db.sql` only initializes schema `catalog` and `user_catalog`. Needs per-service split.
-- **Tracing & logs:** `libs/go/telemetry` has no `TracerProvider`, HTTP/pgx/bus spans, or `trace_id`/`span_id` log injection yet. Observability still needs Loki, Grafana Alloy, and Postgres/Redis/RabbitMQ exporters (plus fixing the Prometheus job currently misnamed `"node-exporter"` in `services/prometheus/prometheus.yml`).
+- **Tracing & logs:** `pkg/telemetry` has no `TracerProvider`, HTTP/pgx/bus spans, or `trace_id`/`span_id` log injection yet. Observability still needs Loki, Grafana Alloy, and Postgres/Redis/RabbitMQ exporters (plus fixing the Prometheus job currently misnamed `"node-exporter"` in `services/prometheus/prometheus.yml`).
 - **Catalog:** add batch variant lookup `GET /api/v1/variants?ids=...`.
 - **Cart, Orders, Payments, Messaging/Outbox, Notifications:** implement from scratch across the phases below.
 
@@ -101,26 +101,26 @@ Since all services currently share one Postgres database (`bbs_main_db`) in a si
 #### 0.2 Distributed Tracing & Log Correlation
 
 **Tasks:**
-1. **`libs/go/telemetry`:**
+1. **`pkg/telemetry`:**
    - Add `TracerProvider` alongside `MeterProvider`:
      - OTLP exporter (`go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp` or `grpc`, configured via standard `OTEL_TRACES_EXPORTER=otlp|none`, `OTEL_EXPORTER_OTLP_ENDPOINT`);
      - global propagator: `propagation.NewCompositeTextMapPropagator(propagation.TraceContext{}, propagation.Baggage{})`;
      - configurable sampler (`AlwaysSample` locally, `ParentBased(TraceIDRatioBased)` in production);
      - shut down both providers in `Shutdown(ctx)` joining any errors via `errors.Join`.
    - Add a `slog.Handler` wrapper (`telemetry.WrapLogHandler`) that extracts `trace_id` and `span_id` from `trace.SpanContextFromContext(ctx)` and attaches them to every log record.
-2. **`libs/go/httpx/middlewares`:**
+2. **`pkg/httpx/middlewares`:**
    - Add `Tracing(tp trace.TracerProvider)` middleware:
      - extracts incoming trace context (`traceparent`);
      - creates a server span named after the matched route pattern (`r.Pattern`, e.g., `GET /products/{id}`, never the raw URL path to avoid cardinality explosion);
      - records standard OTel HTTP semantic attributes and marks the span `codes.Error` on `status >= 500`.
    - Standardize middleware order in `serve.go`: `Recovery → Tracing → Metrics → Logging` (so `Logging` and `Recovery` include the active `trace_id`).
-3. **Extract & instrument shared HTTP client (`libs/go/httpclient`):**
-   - Because `orders` will also call `catalog` over HTTP, move `applications/storefront/app/platform/httpclient` to `libs/go/httpclient`.
+3. **Extract & instrument shared HTTP client (`pkg/httpclient`):**
+   - Because `orders` will also call `catalog` over HTTP, move `applications/storefront/app/platform/httpclient` to `pkg/httpclient`.
    - Wrap the `http.RoundTripper` to inject `traceparent` into outbound requests and create a separate child span per retry attempt so retries are visible in Tempo.
 4. **Database tracing (pgx):**
    - Attach a `pgx.QueryTracer` (e.g., `github.com/exaring/otelpgx` or a thin OTel wrapper) in Postgres pool setup so SQL statements appear as child spans.
-   - *Optional:* when adding `orders`, extract shared `pgxpool` setup into `libs/go/database` (with `ReadOnly` and tracer options).
-5. **Bus tracing (`libs/go/telemetry/bus.go`):**
+   - *Optional:* when adding `orders`, extract shared `pgxpool` setup into `pkg/database` (with `ReadOnly` and tracer options).
+5. **Bus tracing (`pkg/telemetry/bus.go`):**
    - Add tracing middleware next to existing bus metrics so every command and query gets a span.
 6. **Wire into `catalog` and `storefront`** and pass `OTEL_TRACES_EXPORTER=otlp` + `OTEL_EXPORTER_OTLP_ENDPOINT=http://tempo:4318` (or `alloy`) in `services/docker-compose.services.yaml`.
 
@@ -216,15 +216,15 @@ Both the storefront cart and the `orders` service need live prices, SKUs, and pr
 
 The core of this stage: after Phase 2, visitors can **submit a real order end-to-end** (prior to Stripe integration, orders land in `pending_payment` and redirect directly to the order status page).
 
-#### 2.1 Shared `libs/go/money` & `applications/orders` Skeleton
+#### 2.1 Shared `pkg/money` & `applications/orders` Skeleton
 
-- **Extract `libs/go/money`:** shared `Money` type (`int64` minor units + `Currency`), float-free decimal string parsing/formatting (`"1299.00"` ↔ `129900`), and currency-checked arithmetic. Adopt across `catalog`, `storefront`, and `orders`.
+- **Extract `pkg/money`:** shared `Money` type (`int64` minor units + `Currency`), float-free decimal string parsing/formatting (`"1299.00"` ↔ `129900`), and currency-checked arithmetic. Adopt across `catalog`, `storefront`, and `orders`.
 - **Scaffold `applications/orders`** matching `applications/catalog`:
   - `app/main.go`
   - `app/bootstrap/` (`cli.go`, `config.go`, `bootstrap.go`, `modules.go`, `serve.go`)
   - `app/adapters/api/` (`router.go`, `handler/...`)
   - `app/modules/orders/` (`module.go`, `contract/`, `internal/domain/`, `internal/handlers/`, `internal/infra/`)
-  - `app/platform/database/` (or shared `libs/go/database`)
+  - `app/platform/database/` (or shared `pkg/database`)
   - `docs/openapi.yaml` + `docs/index.html`
   - `Dockerfile`
 - **Configuration (`orders`):** `HTTP_ADDR` (`:8080`, local `:8082`), `ADMIN_ADDR` (`:9090`, local `:9092`), `DATABASE_URL` (`user_orders`), `CATALOG_API_URL`, `OTEL_METRICS_EXPORTER`, `OTEL_TRACES_EXPORTER`, `ORDER_EXPIRY_TTL` (default `30m`).
@@ -353,7 +353,7 @@ Managed goroutines in `serve.go` with graceful shutdown tied to `cmd.Context()`:
 
 #### 2.6 Storefront Checkout & Order Page
 
-- Add `applications/storefront/app/modules/orders` (HTTP client built on `libs/go/httpclient`, env `ORDERS_API_URL`).
+- Add `applications/storefront/app/modules/orders` (HTTP client built on `pkg/httpclient`, env `ORDERS_API_URL`).
 - **Routes:**
   - `GET /checkout`: redirects to `/cart` if cart is empty; renders contact/shipping form alongside live cart summary from `catalog`.
   - `POST /checkout`:
@@ -377,7 +377,7 @@ Managed goroutines in `serve.go` with graceful shutdown tied to `cmd.Context()`:
 
 Decouples `orders` from downstream consumers (`notifications`, and later `inventory` and `customers`) with guaranteed at-least-once delivery.
 
-#### 3.1 Shared `libs/go/messaging` (`github.com/rabbitmq/amqp091-go`)
+#### 3.1 Shared `pkg/messaging` (`github.com/rabbitmq/amqp091-go`)
 
 - **Event Envelope (JSON):**
   ```json
@@ -406,7 +406,7 @@ Decouples `orders` from downstream consumers (`notifications`, and later `invent
   - graceful shutdown stopping new deliveries and draining in-flight handlers.
 - **Metrics:** `messaging_published_total{type,result}`, `messaging_consumed_total{queue,type,result}`, `messaging_redelivered_total{queue}`, `messaging_handle_duration_seconds{queue,type}`.
 
-#### 3.2 Shared `libs/go/outbox`
+#### 3.2 Shared `pkg/outbox`
 
 - **`outbox` table in each publishing service's schema (starting with `orders.outbox`):**
   ```sql
@@ -429,7 +429,7 @@ Decouples `orders` from downstream consumers (`notifications`, and later `invent
 - **Write API:** `outbox.Add(ctx, tx, event)` executes inside the domain `pgx.Tx`, serializes the `Envelope`, and captures the current W3C `traceparent` from `ctx`.
 - **Relay worker:**
   - polls batches via `FOR UPDATE SKIP LOCKED` (e.g., every 500ms);
-  - publishes via `libs/go/messaging` Publisher preserving trace headers;
+  - publishes via `pkg/messaging` Publisher preserving trace headers;
   - sets `published_at = now()`, or increments `attempts` and records `last_error` with backoff on transient errors;
   - periodic cleanup deletes published rows older than 7 days.
 - **Metrics:** `outbox_pending_count` (gauge), `outbox_oldest_age_seconds` (gauge), `outbox_publish_errors_total` (counter).
@@ -521,7 +521,7 @@ CREATE TABLE orders.provider_events (
 #### 4.4 Reliability, Security & Local Testing
 
 - **Reconciliation job (every 5m):** queries Stripe via `GetPaymentStatus` for payments stuck in `pending` for > 10 minutes and reconciles state (covers dropped webhooks). Increments `payments_reconciliation_corrections_total` whenever a mismatch is fixed (should normally be `0`).
-- **Secrets:** `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` wrapped in `secure.Secret` (`libs/go/secure`), test keys only (`sk_test_...`, `whsec_...`).
+- **Secrets:** `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` wrapped in `secure.Secret` (`pkg/secure`), test keys only (`sk_test_...`, `whsec_...`).
 - **Local webhook forwarding:**
   ```bash
   stripe listen --forward-to http://localhost:8082/api/v1/payments/stripe/webhook
@@ -536,10 +536,10 @@ CREATE TABLE orders.provider_events (
 
 The first purely **event-driven** service in the platform—no public HTTP API, consumes RabbitMQ only, exposes admin `:9090` (`/metrics`, `/healthz`).
 
-#### 5.1 Extract Shared `libs/go/mail`
+#### 5.1 Extract Shared `pkg/mail`
 
 `platform/mail/sender.go` is currently duplicated in `applications/catalog` and `applications/storefront`.
-- Move it to `libs/go/mail` (remove both copies, add `context.Context` support, multipart text + HTML bodies, SMTP timeouts, and OTel spans).
+- Move it to `pkg/mail` (remove both copies, add `context.Context` support, multipart text + HTML bodies, SMTP timeouts, and OTel spans).
 
 #### 5.2 Service Skeleton & Schema
 
@@ -562,7 +562,7 @@ The first purely **event-driven** service in the platform—no public HTTP API, 
   - **`order.paid`:** payment confirmation, order number, amount paid, tracking link.
   - **`order.cancelled`:** cancellation notice with human-readable reason.
 - Deliver to local Mailpit (`mailpit:1025`, web UI at `http://localhost:8025`).
-- **Metrics:** `notifications_sent_total{event_type,result}`, `notifications_send_duration_seconds`, plus `libs/go/messaging` metrics (lag, retries, DLQ).
+- **Metrics:** `notifications_sent_total{event_type,result}`, `notifications_send_duration_seconds`, plus `pkg/messaging` metrics (lag, retries, DLQ).
 
 **Definition of Done:** placing and paying for an order produces `order.created` and `order.paid` emails in Mailpit; redelivering an event does not send a duplicate; stopping Mailpit retries N times and routes the message to DLQ; one Tempo trace stretches from `storefront` checkout all the way into `notifications` SMTP send.
 
@@ -598,14 +598,14 @@ All dashboards and alert rules live as versioned files in the repo—no manual c
 Follows the repository's existing toolchain (`ginkgo/v2`, `gomega`, `testify`, `go test -race ./...` in `.github/workflows/test.yml`):
 
 - **Unit tests (fast, no external dependencies):**
-  - `libs/go/money`: decimal parsing/formatting, overflow, currency mismatches;
+  - `pkg/money`: decimal parsing/formatting, overflow, currency mismatches;
   - `orders` domain: every allowed and forbidden state-machine transition, totals, `request_hash`;
   - `payments`: webhook deduplication and late-payment handling with a mock `PaymentProvider`;
   - `storefront/cart`: quantity and line-item limits.
 - **Integration tests (local Postgres / Redis / RabbitMQ):**
   - `catalog`: `GET /api/v1/variants?ids=...` (valid, partially unknown, duplicates, limit exceeded);
   - `orders`: order creation, idempotency (`201` / `200` / `409`), optimistic locking, expiry job, transactional outbox writes;
-  - `libs/go/messaging` + `libs/go/outbox`: delivery, RabbitMQ restart survival, retry → DLQ;
+  - `pkg/messaging` + `pkg/outbox`: delivery, RabbitMQ restart survival, retry → DLQ;
   - `notifications`: `processed_events` deduplication, Mailpit delivery.
 - **End-to-end verification:** walkthrough of the complete buyer journey (catalog → cart → checkout → Stripe test card → order status page → Mailpit emails → single Tempo trace).
 
@@ -616,12 +616,12 @@ Follows the repository's existing toolchain (`ginkgo/v2`, `gomega`, `testify`, `
 Ordered to unlock real purchasing early and avoid long unintegrated stretches:
 
 1. **Step 1 — DB & migrations split (0.1):** unblocks `orders` with clean schema/role boundaries.
-2. **Step 2 — Distributed tracing in shared libs (0.2):** `libs/go/telemetry`, `httpx`, `libs/go/httpclient`, `pgx`, `bus` validated on `catalog` and `storefront`.
+2. **Step 2 — Distributed tracing in shared libs (0.2):** `pkg/telemetry`, `httpx`, `pkg/httpclient`, `pgx`, `bus` validated on `catalog` and `storefront`.
 3. **Step 3 — Cart (Phase 1):** `catalog /api/v1/variants` + `storefront` Redis cart. Visitors can now build a cart.
 4. **Step 4 — Orders service MVP + Checkout (Phase 2):** full guest order creation (before outbox & Stripe). Visitors can now **place orders**.
-5. **Step 5 — Messaging & Transactional Outbox (Phase 3):** `libs/go/messaging` + `libs/go/outbox` wired into `orders` so payments immediately emit `order.paid` without rework.
+5. **Step 5 — Messaging & Transactional Outbox (Phase 3):** `pkg/messaging` + `pkg/outbox` wired into `orders` so payments immediately emit `order.paid` without rework.
 6. **Step 6 — Payments (Phase 4):** `payments` module, Stripe Hosted Checkout, webhooks, reconciliation.
-7. **Step 7 — Notifications (Phase 5):** `libs/go/mail` + `applications/notifications` → Mailpit.
+7. **Step 7 — Notifications (Phase 5):** `pkg/mail` + `applications/notifications` → Mailpit.
 8. **Step 8 — Observability wrap-up (0.3 + Phase 6):** Loki + Alloy, infra exporters, dashboards as code, alerts, SLOs. *(Step 0.3 can also be pulled forward into Step 2 if you want Loki logs in Grafana while building `orders`.)*
 
 ---

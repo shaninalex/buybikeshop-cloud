@@ -5,7 +5,7 @@ import (
 
 	"buybikeshop/applications/order/app/modules/order/contract"
 	"buybikeshop/applications/order/app/modules/order/internal/domain"
-	"buybikeshop/libs/go/clock"
+	"buybikeshop/pkg/clock"
 )
 
 const cancelBatchSize = 50

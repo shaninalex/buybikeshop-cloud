@@ -6,9 +6,9 @@ import (
 	"strings"
 
 	"buybikeshop/applications/catalog/app/modules/catalog/contract"
-	"buybikeshop/libs/go/appcore"
-	"buybikeshop/libs/go/errs"
-	"buybikeshop/libs/go/httpx"
+	"buybikeshop/pkg/appcore"
+	"buybikeshop/pkg/errs"
+	"buybikeshop/pkg/httpx"
 )
 
 func Register(router *httpx.Mux, resolve appcore.Resolve, prefix string) {

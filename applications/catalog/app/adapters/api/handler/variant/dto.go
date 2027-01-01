@@ -2,7 +2,7 @@ package variant
 
 import (
 	"buybikeshop/applications/catalog/app/modules/catalog/contract"
-	"buybikeshop/libs/go/money"
+	"buybikeshop/pkg/money"
 )
 
 type priceDTO struct {

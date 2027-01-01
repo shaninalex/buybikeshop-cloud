@@ -1,7 +1,7 @@
 package handlers
 
 import (
-	"buybikeshop/libs/go/errs"
+	"buybikeshop/pkg/errs"
 	"context"
 
 	"buybikeshop/applications/catalog/app/modules/catalog/contract"

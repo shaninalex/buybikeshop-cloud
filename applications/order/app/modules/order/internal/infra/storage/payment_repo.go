@@ -9,7 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"buybikeshop/applications/order/app/modules/order/internal/domain"
-	"buybikeshop/libs/go/database"
+	"buybikeshop/pkg/database"
 )
 
 type PaymentRepo struct {

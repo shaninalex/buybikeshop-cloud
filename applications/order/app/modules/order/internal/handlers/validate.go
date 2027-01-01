@@ -9,7 +9,7 @@ import (
 	"github.com/go-ozzo/ozzo-validation/v4/is"
 
 	"buybikeshop/applications/order/app/modules/order/contract"
-	"buybikeshop/libs/go/errs"
+	"buybikeshop/pkg/errs"
 )
 
 const (

@@ -5,9 +5,9 @@ import (
 	"net/http"
 
 	"buybikeshop/applications/order/app/modules/order/contract"
-	"buybikeshop/libs/go/appcore"
-	"buybikeshop/libs/go/errs"
-	"buybikeshop/libs/go/httpx"
+	"buybikeshop/pkg/appcore"
+	"buybikeshop/pkg/errs"
+	"buybikeshop/pkg/httpx"
 )
 
 const maxBodyBytes = 64 << 10

@@ -2,9 +2,9 @@ package cart
 
 import (
 	"buybikeshop/applications/storefront/app/modules/cart/internal/handlers"
-	"buybikeshop/libs/go/appcore"
-	"buybikeshop/libs/go/appcore/bus"
-	"buybikeshop/libs/go/clock"
+	"buybikeshop/pkg/appcore"
+	"buybikeshop/pkg/appcore/bus"
+	"buybikeshop/pkg/clock"
 	"errors"
 	"log/slog"
 

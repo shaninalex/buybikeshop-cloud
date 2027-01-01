@@ -2,10 +2,10 @@ package bootstrap
 
 import (
 	"buybikeshop/applications/order/app/modules/order"
-	"buybikeshop/libs/go/appcore"
-	"buybikeshop/libs/go/clock"
-	"buybikeshop/libs/go/database"
-	"buybikeshop/libs/go/httpclient"
+	"buybikeshop/pkg/appcore"
+	"buybikeshop/pkg/clock"
+	"buybikeshop/pkg/database"
+	"buybikeshop/pkg/httpclient"
 	"log/slog"
 	"time"
 )

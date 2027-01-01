@@ -1,8 +1,8 @@
 package contract
 
 import (
-	"buybikeshop/libs/go/appcore"
-	"buybikeshop/libs/go/appcore/bus"
+	"buybikeshop/pkg/appcore"
+	"buybikeshop/pkg/appcore/bus"
 	"context"
 )
 

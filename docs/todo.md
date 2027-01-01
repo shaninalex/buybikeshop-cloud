@@ -21,13 +21,13 @@ Detailed technical design: **[plans/orders.md](./plans/orders.md)** · Full road
 - [x] Verify migration (`make migrate_up`) and least-privilege isolation (`user_catalog` has `SELECT` only on `catalog`; `user_orders` has RW only on `orders`)
 
 ### 0.2 Distributed Tracing & Log Correlation
-- [x] Core `libs/go/telemetry` with Prometheus/OTLP metrics, Go runtime metrics, and `/metrics`, `/healthz`
-- [x] Add `TracerProvider` (OTLP exporter, W3C `TraceContext` + `Baggage`, configurable sampler, graceful shutdown) to `libs/go/telemetry`
+- [x] Core `pkg/telemetry` with Prometheus/OTLP metrics, Go runtime metrics, and `/metrics`, `/healthz`
+- [x] Add `TracerProvider` (OTLP exporter, W3C `TraceContext` + `Baggage`, configurable sampler, graceful shutdown) to `pkg/telemetry`
 - [x] Add `slog.Handler` wrapper injecting `trace_id` and `span_id` into log records
-- [x] Add HTTP server tracing middleware in `libs/go/httpx/middlewares` (span name = `r.Pattern`)
-- [x] Move `applications/storefront/app/platform/httpclient` to `libs/go/httpclient` and add `traceparent` propagation + child spans per retry
-- [x] Add pgx `QueryTracer` for SQL spans (optionally extract a shared pool helper into `libs/go/database`)
-- [x] Add tracing middleware for commands and queries in `libs/go/telemetry/bus.go`
+- [x] Add HTTP server tracing middleware in `pkg/httpx/middlewares` (span name = `r.Pattern`)
+- [x] Move `applications/storefront/app/platform/httpclient` to `pkg/httpclient` and add `traceparent` propagation + child spans per retry
+- [x] Add pgx `QueryTracer` for SQL spans (optionally extract a shared pool helper into `pkg/database`)
+- [x] Add tracing middleware for commands and queries in `pkg/telemetry/bus.go`
 - [x] Wire tracing into `catalog` and `storefront` (verify end-to-end trace in Tempo on next `make infra_start`)
 
 ### 0.3 Completing the Local Observability Stack
@@ -51,7 +51,7 @@ Detailed technical design: **[plans/orders.md](./plans/orders.md)** · Full road
 ### 1.2 Storefront Cart
 - [x] Implement guest cookie session (`cart_session_key`, `HttpOnly`, `SameSite=Lax`, lazy creation on first write)
 - [ ] Set `Secure` on the cart cookie outside dev
-- [x] Add `applications/storefront/app/modules/cart` with a Redis repository (`cart:{session_id}`, Hash `variant_id → qty`, 7-day TTL, item/qty limits) and OTel Redis instrumentation (`libs/go/redisx`)
+- [x] Add `applications/storefront/app/modules/cart` with a Redis repository (`cart:{session_id}`, Hash `variant_id → qty`, 7-day TTL, item/qty limits) and OTel Redis instrumentation (`pkg/redisx`)
 - [ ] Enable CSRF protection using `http.CrossOriginProtection`
 - [x] Add routes `GET /cart`, `POST /cart/items`, `POST /cart/items/{variant_id}`, `POST /cart/items/{variant_id}/remove`, `POST /cart/clear`
 - [x] Update `templ` views: "Add to cart" controls on `pages/product.templ`, cart count badge in `widgets/cart_menu.templ`, `pages/cart.templ` displaying live prices from `catalog`
@@ -62,7 +62,7 @@ Detailed technical design: **[plans/orders.md](./plans/orders.md)** · Full road
 ## Phase 2. Orders Service (`applications/order`) & Storefront Checkout
 
 ### 2.1 Shared Code & Service Skeleton
-- [x] Extract shared `libs/go/money` (minor units `int64`, float-free decimal parsing/formatting) and adopt it in `catalog`, `storefront`, and `order`
+- [x] Extract shared `pkg/money` (minor units `int64`, float-free decimal parsing/formatting) and adopt it in `catalog`, `storefront`, and `order`
 - [x] Scaffold `applications/order` matching `catalog` layout (`bootstrap`, `adapters/api`, `modules/order`, `docs/openapi.yaml`, `Dockerfile`)
 - [x] Add `order_run`, `order_test`, `order_docs`, `order_image` to `Makefile`, container to `docker-compose.services.yaml`, and target to `prometheus.yml`
 
@@ -78,7 +78,7 @@ Detailed technical design: **[plans/orders.md](./plans/orders.md)** · Full road
 - [ ] Write unit and integration tests (`ginkgo/gomega`)
 
 ### 2.3 Storefront Checkout
-- [x] Add `applications/storefront/app/modules/order` (HTTP client via `libs/go/httpclient`, `ORDERS_API_URL`)
+- [x] Add `applications/storefront/app/modules/order` (HTTP client via `pkg/httpclient`, `ORDERS_API_URL`)
 - [x] Implement `GET /checkout`, `POST /checkout` (deterministic `Idempotency-Key` from session + cart hash, clear cart on success), and `GET /orders/{public_token}`
 - [x] Create `pages/checkout.templ` and `pages/order.templ` (`make templ_generate`)
 
@@ -86,8 +86,8 @@ Detailed technical design: **[plans/orders.md](./plans/orders.md)** · Full road
 
 ## Phase 3. Messaging (RabbitMQ) + Transactional Outbox
 
-- [ ] Build `libs/go/messaging` (`amqp091-go`): publisher confirms, consumer with manual ack / prefetch / graceful shutdown, code-declared topology (`bbs.events`, retry queue + TTL, DLQ), trace context in AMQP headers, JSON Event Envelope, metrics
-- [ ] Build `libs/go/outbox`: `Add(ctx, tx, event)`, relay using `FOR UPDATE SKIP LOCKED`, published row cleanup, metrics (`backlog`, `oldest_age`, `publish_errors`)
+- [ ] Build `pkg/messaging` (`amqp091-go`): publisher confirms, consumer with manual ack / prefetch / graceful shutdown, code-declared topology (`bbs.events`, retry queue + TTL, DLQ), trace context in AMQP headers, JSON Event Envelope, metrics
+- [ ] Build `pkg/outbox`: `Add(ctx, tx, event)`, relay using `FOR UPDATE SKIP LOCKED`, published row cleanup, metrics (`backlog`, `oldest_age`, `publish_errors`)
 - [ ] Add `orders.outbox` migration and wire Outbox Relay in `applications/order`
 - [ ] Emit `order.created`, `order.paid`, `order.cancelled`, and `order.shipped` in the same DB transaction as order state changes
 - [ ] Write integration tests: delivery, RabbitMQ restart survival, and poison message routing to DLQ
@@ -110,7 +110,7 @@ Detailed technical design: **[plans/orders.md](./plans/orders.md)** · Full road
 
 - [x] Add the `PaymentProvider` port (payments live inside `applications/order/app/modules/order`, not a separate `payments` module)
 - [x] Add migration for `orders.payments` and `orders.provider_events`
-- [x] Implement Stripe Checkout adapter (test mode, secrets via `libs/go/secure`)
+- [x] Implement Stripe Checkout adapter (test mode, secrets via `pkg/secure`)
 - [ ] Send Stripe idempotency keys when creating Checkout sessions
 - [x] Implement `POST /api/v1/orders/{public_token}/payment` and the pay action in `storefront` (`POST /orders/{public_token}/pay`)
 - [x] Implement `POST /api/v1/payments/stripe/webhook` (signature verification, deduplication via `provider_events`, atomic `payment → succeeded` + `order → paid`, handling `failed`/`expired` and late payments — logged for manual refund)
@@ -124,8 +124,8 @@ Detailed technical design: **[plans/orders.md](./plans/orders.md)** · Full road
 
 ## Phase 5. Notifications Service (`applications/notifications`)
 
-- [x] Move duplicated `platform/mail` into shared `libs/go/mail` (remove copies from `catalog` and `storefront`, add `context`, text + HTML support)
-- [ ] Add tracing spans to `libs/go/mail`
+- [x] Move duplicated `platform/mail` into shared `pkg/mail` (remove copies from `catalog` and `storefront`, add `context`, text + HTML support)
+- [ ] Add tracing spans to `pkg/mail`
 - [ ] Scaffold `applications/notifications` (event-only service, admin `:9090`, `Dockerfile`, `Makefile`, `docker-compose.services.yaml`, `prometheus.yml`)
 - [ ] Add migration for `notifications.processed_events` for idempotent consumption
 - [ ] Implement consumer for `order.created`, `order.paid`, and `order.cancelled` (retry + DLQ)

@@ -6,7 +6,7 @@ import (
 
 	"buybikeshop/applications/catalog/app/modules/catalog/contract"
 	"buybikeshop/applications/catalog/app/modules/catalog/internal/domain"
-	"buybikeshop/libs/go/errs"
+	"buybikeshop/pkg/errs"
 )
 
 const maxVariantIDs = 100

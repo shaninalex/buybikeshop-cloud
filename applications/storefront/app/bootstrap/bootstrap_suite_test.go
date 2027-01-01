@@ -2,8 +2,8 @@ package bootstrap_test
 
 import (
 	"buybikeshop/applications/storefront/app/bootstrap"
-	"buybikeshop/libs/go/redisx"
-	"buybikeshop/libs/go/telemetry"
+	"buybikeshop/pkg/redisx"
+	"buybikeshop/pkg/telemetry"
 	"context"
 	"testing"
 	"time"

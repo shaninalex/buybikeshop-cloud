@@ -1,7 +1,7 @@
 package handlers_test
 
 import (
-	"buybikeshop/libs/go/errs"
+	"buybikeshop/pkg/errs"
 	"context"
 	"testing"
 	"time"

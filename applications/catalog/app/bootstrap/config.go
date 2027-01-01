@@ -1,10 +1,10 @@
 package bootstrap
 
 import (
-	"buybikeshop/libs/go/database"
-	"buybikeshop/libs/go/httpx"
-	"buybikeshop/libs/go/secure"
-	"buybikeshop/libs/go/telemetry"
+	"buybikeshop/pkg/database"
+	"buybikeshop/pkg/httpx"
+	"buybikeshop/pkg/secure"
+	"buybikeshop/pkg/telemetry"
 	"fmt"
 	"os"
 	"strconv"

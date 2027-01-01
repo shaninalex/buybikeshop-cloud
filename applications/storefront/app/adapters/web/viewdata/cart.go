@@ -6,7 +6,7 @@ import (
 	"buybikeshop/applications/storefront/app/adapters/web/dto"
 	cart "buybikeshop/applications/storefront/app/modules/cart/contract"
 	catalog "buybikeshop/applications/storefront/app/modules/catalog/contract"
-	"buybikeshop/libs/go/appcore"
+	"buybikeshop/pkg/appcore"
 )
 
 const CartCookie = "cart_session_key"

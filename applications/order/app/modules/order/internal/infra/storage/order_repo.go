@@ -225,8 +225,8 @@ func (s *OrderRepo) listItems(ctx context.Context, orderID int64) ([]domain.Item
 
 // CancelExpired also frees the idempotency keys: a customer who retries the same
 // checkout later must get a new order, not the cancelled one.
-func (s *OrderRepo) CancelExpired(ctx context.Context, now time.Time, limit int) (int, error) {
-	tag, err := s.db.From(ctx).Exec(ctx, `
+func (s *OrderRepo) CancelExpired(ctx context.Context, now time.Time, limit int) ([]domain.Order, error) {
+	rows, err := s.db.From(ctx).Query(ctx, `
 		WITH expired AS (
 			SELECT id FROM orders.orders o
 			WHERE status = 'pending_payment' AND expires_at <= $1
@@ -239,17 +239,27 @@ func (s *OrderRepo) CancelExpired(ctx context.Context, now time.Time, limit int)
 			SET status = $4, version = o.version + 1, updated_at = $1
 			FROM expired
 			WHERE o.id = expired.id
-			RETURNING o.id
+			RETURNING o.*
 		), freed_keys AS (
 			DELETE FROM orders.idempotency_keys k
 			USING cancelled
 			WHERE k.order_id = cancelled.id
+		), history AS (
+			INSERT INTO orders.order_status_history (order_id, from_status, to_status, reason, created_at)
+			SELECT id, $3, $4, $5, $1 FROM cancelled
 		)
-		INSERT INTO orders.order_status_history (order_id, from_status, to_status, reason, created_at)
-		SELECT id, $3, $4, $5, $1 FROM cancelled`,
+		SELECT `+orderColumns+` FROM cancelled o`,
 		now, limit, domain.StatusPendingPayment, domain.StatusCancelled, domain.ReasonPaymentExpired)
 	if err != nil {
-		return 0, fmt.Errorf("cancel expired orders: %w", err)
+		return nil, fmt.Errorf("cancel expired orders: %w", err)
 	}
-	return int(tag.RowsAffected()), nil
+	orders, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (domain.Order, error) {
+		var o domain.Order
+		err := row.Scan(orderFields(&o)...)
+		return o, err
+	})
+	if err != nil {
+		return nil, fmt.Errorf("cancel expired orders: %w", err)
+	}
+	return orders, nil
 }

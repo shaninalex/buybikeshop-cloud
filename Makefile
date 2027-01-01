@@ -91,6 +91,7 @@ order_run:
 	DATABASE_URL="$(ORDER_DB_URL)" \
 	CATALOG_API_URL="$(PRODUCTS_API_URL)" \
 	STOREFRONT_URL="$(STOREFRONT_URL)" \
+	RABBITMQ_URL="$(RABBITMQ_URL)" \
 	HTTP_ADDR=:8082 \
 	ADMIN_ADDR=:9093 \
 	go run ./applications/order/app serve

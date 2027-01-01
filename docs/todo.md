@@ -86,10 +86,12 @@ Detailed technical design: **[plans/orders.md](./plans/orders.md)** · Full road
 
 ## Phase 3. Messaging (RabbitMQ) + Transactional Outbox
 
-- [ ] Build `pkg/messaging` (`amqp091-go`): publisher confirms, consumer with manual ack / prefetch / graceful shutdown, code-declared topology (`bbs.events`, retry queue + TTL, DLQ), trace context in AMQP headers, JSON Event Envelope, metrics
-- [ ] Build `pkg/outbox`: `Add(ctx, tx, event)`, relay using `FOR UPDATE SKIP LOCKED`, published row cleanup, metrics (`backlog`, `oldest_age`, `publish_errors`)
-- [ ] Add `orders.outbox` migration and wire Outbox Relay in `applications/order`
-- [ ] Emit `order.created`, `order.paid`, `order.cancelled`, and `order.shipped` in the same DB transaction as order state changes
+- [x] Build `pkg/messaging` (`amqp091-go`): publisher confirms, consumer with manual ack / prefetch / graceful shutdown, code-declared topology (`bbs.events`, retry queue + TTL, DLQ), trace context in AMQP headers, JSON Event Envelope, metrics
+- [x] Build `pkg/outbox`: `Add(ctx, events...)`, relay using `FOR UPDATE SKIP LOCKED`, published row cleanup, metrics (`pending`, `oldest_age`, `publish_errors`)
+- [x] Add `orders.outbox` migration
+- [x] Wire Outbox Relay in `applications/order`
+- [x] Emit `order.created`, `order.paid` and `order.cancelled` in the same DB transaction as order state changes
+- [ ] Emit `order.shipped` once the status exists
 - [ ] Write integration tests: delivery, RabbitMQ restart survival, and poison message routing to DLQ
 
 ---
@@ -114,7 +116,7 @@ Detailed technical design: **[plans/orders.md](./plans/orders.md)** · Full road
 - [ ] Send Stripe idempotency keys when creating Checkout sessions
 - [x] Implement `POST /api/v1/orders/{public_token}/payment` and the pay action in `storefront` (`POST /orders/{public_token}/pay`)
 - [x] Implement `POST /api/v1/payments/stripe/webhook` (signature verification, deduplication via `provider_events`, atomic `payment → succeeded` + `order → paid`, handling `failed`/`expired` and late payments — logged for manual refund)
-- [ ] Emit outbox `order.paid` from the webhook transaction (blocked by Phase 3)
+- [x] Emit outbox `order.paid` from the webhook transaction
 - [x] Update `/orders/{public_token}` (always read status from DB + show retry payment button while `pending_payment`)
 - [x] Add reconciliation job for stale `pending` payments
 - [x] Test end-to-end locally with `stripe listen` (`make stripe_listen`)

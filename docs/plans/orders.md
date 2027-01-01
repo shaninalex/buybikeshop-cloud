@@ -395,13 +395,15 @@ Decouples `orders` from downstream consumers (`notifications`, and later `invent
   - Per consumer:
     - main queue `<service>.<consumer_name>` bound to routing keys (e.g., `order.*`);
     - retry queue `<queue>.retry` with `x-message-ttl` and `x-dead-letter-exchange` routing back to the consumer;
-    - dead-letter queue `<queue>.dlq` after N failed handling attempts (counted via AMQP `x-death` header).
+    - dead-letter queue `<queue>.dlq` after N failed handling attempts (counted via AMQP `x-death` header);
+    - all three are quorum queues with at-least-once dead lettering.
 - **Publisher:**
   - publisher confirms (`Confirm(false)`) and `DeliveryMode: Persistent`;
-  - injects W3C `traceparent` into AMQP `Headers`.
+  - injects W3C `traceparent` into AMQP `Headers`;
+  - publishes with `mandatory`: an event without a bound queue returns `ErrUnroutable` instead of being lost silently.
 - **Consumer:**
   - `Qos` prefetch limit (e.g., `10`);
-  - manual `Ack` on success, `Nack(requeue=false)` on failure (routes to retry/DLQ);
+  - manual `Ack` on success, `Nack(requeue=false)` on failure (routes to retry); the last attempt, `ErrPermanent` and malformed events are published to the DLQ and then acked;
   - extracts `traceparent` from AMQP `Headers` (continues or links parent trace);
   - graceful shutdown stopping new deliveries and draining in-flight handlers.
 - **Metrics:** `messaging_published_total{type,result}`, `messaging_consumed_total{queue,type,result}`, `messaging_redelivered_total{queue}`, `messaging_handle_duration_seconds{queue,type}`.
@@ -411,28 +413,28 @@ Decouples `orders` from downstream consumers (`notifications`, and later `invent
 - **`outbox` table in each publishing service's schema (starting with `orders.outbox`):**
   ```sql
   CREATE TABLE orders.outbox (
-      id           UUID        PRIMARY KEY,
-      event_type   TEXT        NOT NULL,
-      routing_key  TEXT        NOT NULL,
-      payload      JSONB       NOT NULL,
-      headers      JSONB       NOT NULL DEFAULT '{}', -- stores traceparent
-      created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
-      published_at TIMESTAMPTZ NULL,
-      attempts     INT         NOT NULL DEFAULT 0,
-      last_error   TEXT        NOT NULL DEFAULT ''
+      id              UUID        PRIMARY KEY,
+      event_type      TEXT        NOT NULL, -- also the routing key
+      payload         JSONB       NOT NULL, -- the whole event envelope
+      headers         JSONB       NOT NULL, -- trace context
+      created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+      next_attempt_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      attempts        INT         NOT NULL DEFAULT 0,
+      last_error      TEXT        NOT NULL DEFAULT '',
+      published_at    TIMESTAMPTZ NULL
   );
 
   CREATE INDEX idx_outbox_unpublished
-      ON orders.outbox (created_at)
+      ON orders.outbox (next_attempt_at, id)
       WHERE published_at IS NULL;
   ```
-- **Write API:** `outbox.Add(ctx, tx, event)` executes inside the domain `pgx.Tx`, serializes the `Envelope`, and captures the current W3C `traceparent` from `ctx`.
+- **Write API:** `outbox.Add(ctx, events...)` joins the transaction started by `database.DB.InTx` (and fails outside of one), serializes the `Envelope`, and captures the current W3C `traceparent` from `ctx`.
 - **Relay worker:**
-  - polls batches via `FOR UPDATE SKIP LOCKED` (e.g., every 500ms);
+  - polls batches via `FOR UPDATE SKIP LOCKED` (every second);
   - publishes via `pkg/messaging` Publisher preserving trace headers;
-  - sets `published_at = now()`, or increments `attempts` and records `last_error` with backoff on transient errors;
+  - sets `published_at`, or increments `attempts`, records `last_error` and postpones the event (1s doubling to about a minute), so a failing event does not block the rest;
   - periodic cleanup deletes published rows older than 7 days.
-- **Metrics:** `outbox_pending_count` (gauge), `outbox_oldest_age_seconds` (gauge), `outbox_publish_errors_total` (counter).
+- **Metrics:** `outbox_pending` (gauge), `outbox_oldest_age_seconds` (gauge), `outbox_publish_errors_total` (counter).
 
 #### 3.3 Integration in `applications/orders`
 
@@ -440,7 +442,7 @@ Decouples `orders` from downstream consumers (`notifications`, and later `invent
 - Publish self-contained integration events (so `notifications` does not need to call back into `orders`):
   - `order.created` (number, `public_token`, email, full name, totals, items, `expires_at`);
   - `order.paid` (number, `public_token`, email, full name, totals, paid timestamp);
-  - `order.cancelled` (number, `public_token`, email, reason);
+  - `order.cancelled` (number, `public_token`, email, full name, reason);
   - `order.shipped` (number, `public_token`, email).
 
 **Definition of Done:** integration tests prove that: (1) a transactional event reaches a consumer carrying the same `trace_id`; (2) stopping RabbitMQ does not block order creation and queued outbox rows drain automatically once RabbitMQ restarts; (3) poison messages land in `.dlq` after N retries.

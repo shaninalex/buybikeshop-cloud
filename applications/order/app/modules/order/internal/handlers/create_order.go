@@ -22,7 +22,9 @@ import (
 const idempotencyKeyTTL = 24 * time.Hour
 
 type CreateOrder struct {
+	tx       domain.Transactor
 	orders   domain.OrderRepo
+	events   domain.OrderEvents
 	variants domain.VariantSource
 	clock    clock.Clock
 	log      *slog.Logger
@@ -30,9 +32,10 @@ type CreateOrder struct {
 }
 
 func NewCreateOrder(
-	orders domain.OrderRepo, variants domain.VariantSource, clk clock.Clock, log *slog.Logger, ttl time.Duration,
+	tx domain.Transactor, orders domain.OrderRepo, events domain.OrderEvents, variants domain.VariantSource,
+	clk clock.Clock, log *slog.Logger, ttl time.Duration,
 ) *CreateOrder {
-	return &CreateOrder{orders: orders, variants: variants, clock: clk, log: log, ttl: ttl}
+	return &CreateOrder{tx: tx, orders: orders, events: events, variants: variants, clock: clk, log: log, ttl: ttl}
 }
 
 func (h *CreateOrder) Handle(ctx context.Context, cmd contract.CreateOrder) (contract.CreateOrderResult, error) {
@@ -56,11 +59,17 @@ func (h *CreateOrder) Handle(ctx context.Context, cmd contract.CreateOrder) (con
 	}
 
 	order := domain.NewOrder(domain.Customer(cmd.Customer), domain.Address(cmd.ShippingAddress), items, h.clock.Now(), h.ttl)
-	order, err = h.orders.Create(ctx, order, domain.IdempotencyKey{
+	key := domain.IdempotencyKey{
 		Key:         cmd.IdempotencyKey,
 		RequestHash: hash,
 		CreatedAt:   order.CreatedAt,
 		ExpiresAt:   order.CreatedAt.Add(idempotencyKeyTTL),
+	}
+	err = h.tx.InTx(ctx, func(ctx context.Context) error {
+		if order, err = h.orders.Create(ctx, order, key); err != nil {
+			return err
+		}
+		return h.events.Created(ctx, order)
 	})
 	if errors.Is(err, domain.ErrIdempotencyKeyTaken) {
 		// A concurrent request with the same key committed first.

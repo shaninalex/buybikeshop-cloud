@@ -3,6 +3,7 @@ package order
 import (
 	"buybikeshop/applications/order/app/modules/order/internal/handlers"
 	"buybikeshop/applications/order/app/modules/order/internal/infra/catalogapi"
+	"buybikeshop/applications/order/app/modules/order/internal/infra/events"
 	"buybikeshop/applications/order/app/modules/order/internal/infra/storage"
 	"buybikeshop/applications/order/app/modules/order/internal/infra/stripepay"
 	"buybikeshop/pkg/appcore"
@@ -10,10 +11,14 @@ import (
 	"buybikeshop/pkg/clock"
 	"buybikeshop/pkg/database"
 	"buybikeshop/pkg/httpclient"
+	"buybikeshop/pkg/outbox"
 	"errors"
 	"log/slog"
 	"time"
 )
+
+// Schema holds all tables of the module, including the outbox.
+const Schema = "orders"
 
 type StripeConfig = stripepay.Config
 
@@ -37,13 +42,14 @@ type Module struct {
 
 func New(d Deps) *Module {
 	orders := storage.NewOrderRepo(d.DB)
+	orderEvents := events.New(outbox.New(d.DB, Schema))
 	payments := storage.NewPaymentRepo(d.DB)
 	provider := stripepay.New(d.Stripe)
-	paymentEvents := handlers.NewPaymentEvents(orders, payments, provider, d.Clock, d.Log)
+	paymentEvents := handlers.NewPaymentEvents(orders, orderEvents, payments, provider, d.Clock, d.Log)
 
 	return &Module{
 		createOrder: handlers.NewCreateOrder(
-			orders,
+			d.DB, orders, orderEvents,
 			catalogapi.New(d.CatalogAPI),
 			d.Clock, d.Log, d.ExpiryTTL,
 		),
@@ -51,7 +57,7 @@ func New(d Deps) *Module {
 		paymentWebhook:      handlers.NewHandlePaymentWebhook(d.DB, payments, provider, paymentEvents, d.Clock, d.Log),
 		reconcilePayments:   handlers.NewReconcilePayments(d.DB, payments, provider, paymentEvents, d.Clock, d.Log),
 		getOrder:            handlers.NewGetOrder(orders),
-		cancelExpiredOrders: handlers.NewCancelExpiredOrders(orders, d.Clock),
+		cancelExpiredOrders: handlers.NewCancelExpiredOrders(d.DB, orders, orderEvents, d.Clock),
 	}
 }
 

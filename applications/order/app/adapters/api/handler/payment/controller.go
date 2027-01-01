@@ -18,6 +18,7 @@ func Register(router *httpx.Mux, resolve appcore.Resolve, prefix string) {
 
 func handleStripeWebhook(resolve appcore.Resolve) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		// TODO: validate this is from stripe request
 		payload, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBodyBytes))
 		if err != nil {
 			httpx.Fail(w, r, errs.Validation("INVALID_BODY", "cannot read request body"))

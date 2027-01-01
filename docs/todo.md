@@ -87,8 +87,9 @@ Detailed technical design: **[plans/orders.md](./plans/orders.md)** · Full road
 ## Phase 3. Messaging (RabbitMQ) + Transactional Outbox
 
 - [x] Build `pkg/messaging` (`amqp091-go`): publisher confirms, consumer with manual ack / prefetch / graceful shutdown, code-declared topology (`bbs.events`, retry queue + TTL, DLQ), trace context in AMQP headers, JSON Event Envelope, metrics
-- [ ] Build `pkg/outbox`: `Add(ctx, tx, event)`, relay using `FOR UPDATE SKIP LOCKED`, published row cleanup, metrics (`backlog`, `oldest_age`, `publish_errors`)
-- [ ] Add `orders.outbox` migration and wire Outbox Relay in `applications/order`
+- [x] Build `pkg/outbox`: `Add(ctx, events...)`, relay using `FOR UPDATE SKIP LOCKED`, published row cleanup, metrics (`pending`, `oldest_age`, `publish_errors`)
+- [x] Add `orders.outbox` migration
+- [ ] Wire Outbox Relay in `applications/order` (together with the first consumer: events without a queue are unroutable)
 - [ ] Emit `order.created`, `order.paid`, `order.cancelled`, and `order.shipped` in the same DB transaction as order state changes
 - [ ] Write integration tests: delivery, RabbitMQ restart survival, and poison message routing to DLQ
 

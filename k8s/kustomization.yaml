@@ -32,3 +32,5 @@ configMapGenerator:
       - ../resources/migrations/20261223095728_orders_init.down.sql
       - ../resources/migrations/20261231160000_orders_payments.up.sql
       - ../resources/migrations/20261231160000_orders_payments.down.sql
+      - ../resources/migrations/20270101155732_orders_outbox.up.sql
+      - ../resources/migrations/20270101155732_orders_outbox.down.sql

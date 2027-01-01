@@ -395,13 +395,15 @@ Decouples `orders` from downstream consumers (`notifications`, and later `invent
   - Per consumer:
     - main queue `<service>.<consumer_name>` bound to routing keys (e.g., `order.*`);
     - retry queue `<queue>.retry` with `x-message-ttl` and `x-dead-letter-exchange` routing back to the consumer;
-    - dead-letter queue `<queue>.dlq` after N failed handling attempts (counted via AMQP `x-death` header).
+    - dead-letter queue `<queue>.dlq` after N failed handling attempts (counted via AMQP `x-death` header);
+    - all three are quorum queues with at-least-once dead lettering.
 - **Publisher:**
   - publisher confirms (`Confirm(false)`) and `DeliveryMode: Persistent`;
-  - injects W3C `traceparent` into AMQP `Headers`.
+  - injects W3C `traceparent` into AMQP `Headers`;
+  - publishes with `mandatory`: an event without a bound queue returns `ErrUnroutable` instead of being lost silently.
 - **Consumer:**
   - `Qos` prefetch limit (e.g., `10`);
-  - manual `Ack` on success, `Nack(requeue=false)` on failure (routes to retry/DLQ);
+  - manual `Ack` on success, `Nack(requeue=false)` on failure (routes to retry); the last attempt, `ErrPermanent` and malformed events are published to the DLQ and then acked;
   - extracts `traceparent` from AMQP `Headers` (continues or links parent trace);
   - graceful shutdown stopping new deliveries and draining in-flight handlers.
 - **Metrics:** `messaging_published_total{type,result}`, `messaging_consumed_total{queue,type,result}`, `messaging_redelivered_total{queue}`, `messaging_handle_duration_seconds{queue,type}`.

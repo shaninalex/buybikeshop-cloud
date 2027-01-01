@@ -3,6 +3,13 @@
 API reference: run `make order_docs` and open <http://localhost:8091>. The page renders
 [`docs/openapi.yaml`](docs/openapi.yaml); after editing the spec just reload it.
 
+## Events
+
+`order.created`, `order.paid` and `order.cancelled` are stored in `orders.outbox` together with the
+change and published to the RabbitMQ exchange `bbs.events` (`RABBITMQ_URL`, required). Payloads are in
+[`contract/events.go`](app/modules/order/contract/events.go). While RabbitMQ is down or no queue is bound
+to an event, orders keep working and events wait in the table.
+
 ## Payments
 
 Customers pay on a page hosted by Stripe (Checkout). An order becomes `paid` only by the

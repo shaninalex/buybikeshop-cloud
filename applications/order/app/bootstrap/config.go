@@ -28,6 +28,7 @@ type Config struct {
 	CatalogAPI     RemoteAPIConfig
 	OrderExpiryTTL time.Duration
 	Stripe         order.StripeConfig
+	RabbitMQURL    secure.Secret
 }
 
 type RemoteAPIConfig struct {
@@ -54,6 +55,7 @@ const (
 	// DATABASE_URL, or a secret manager such as Vault).
 	// Example: postgres://user_orders:<password>@localhost:5432/bbs_main_db?sslmode=disable
 	secretDatabaseURL   = "DATABASE_URL"
+	secretRabbitMQURL   = "RABBITMQ_URL"
 	secretStripeKey     = "STRIPE_SECRET_KEY"
 	secretStripeWebhook = "STRIPE_WEBHOOK_SECRET"
 )
@@ -80,6 +82,10 @@ func LoadConfigWith(lookupEnv func(string) string, secrets secure.Source) (Confi
 		return Config{}, err
 	}
 
+	rabbitURL, err := secure.Required(secrets, secretRabbitMQURL)
+	if err != nil {
+		return Config{}, err
+	}
 	stripeKey, err := secure.Required(secrets, secretStripeKey)
 	if err != nil {
 		return Config{}, err
@@ -101,6 +107,7 @@ func LoadConfigWith(lookupEnv func(string) string, secrets secure.Source) (Confi
 			Retries: 2,
 		},
 		OrderExpiryTTL: 2 * time.Hour,
+		RabbitMQURL:    rabbitURL,
 		Stripe: order.StripeConfig{
 			SecretKey:     stripeKey,
 			WebhookSecret: stripeWebhook,

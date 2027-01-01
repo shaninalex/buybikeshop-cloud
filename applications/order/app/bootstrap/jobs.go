@@ -20,13 +20,15 @@ var jobs = []job{
 	{"reconcile payments", 5 * time.Minute, contract.ExecReconcilePayments},
 }
 
-// startJobs returns a function that stops the jobs and waits for them.
+// startJobs also starts the outbox relay. It returns a function that stops everything
+// and waits for it.
 func (i *Instance) startJobs(ctx context.Context) (stop func()) {
 	ctx, cancel := context.WithCancel(ctx)
 	var wg sync.WaitGroup
 	for _, j := range jobs {
 		wg.Go(func() { i.runJob(ctx, j) })
 	}
+	wg.Go(func() { i.relay.Run(ctx) })
 	return func() {
 		cancel()
 		wg.Wait()

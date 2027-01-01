@@ -442,7 +442,7 @@ Decouples `orders` from downstream consumers (`notifications`, and later `invent
 - Publish self-contained integration events (so `notifications` does not need to call back into `orders`):
   - `order.created` (number, `public_token`, email, full name, totals, items, `expires_at`);
   - `order.paid` (number, `public_token`, email, full name, totals, paid timestamp);
-  - `order.cancelled` (number, `public_token`, email, reason);
+  - `order.cancelled` (number, `public_token`, email, full name, reason);
   - `order.shipped` (number, `public_token`, email).
 
 **Definition of Done:** integration tests prove that: (1) a transactional event reaches a consumer carrying the same `trace_id`; (2) stopping RabbitMQ does not block order creation and queued outbox rows drain automatically once RabbitMQ restarts; (3) poison messages land in `.dlq` after N retries.

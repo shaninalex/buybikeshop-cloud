@@ -1,10 +1,13 @@
 package bootstrap
 
 import (
+	"buybikeshop/applications/order/app/modules/order"
 	"buybikeshop/pkg/appcore"
 	bus2 "buybikeshop/pkg/appcore/bus"
 	"buybikeshop/pkg/clock"
 	"buybikeshop/pkg/httpclient"
+	"buybikeshop/pkg/messaging"
+	"buybikeshop/pkg/outbox"
 	telemetry2 "buybikeshop/pkg/telemetry"
 	"context"
 	"errors"
@@ -24,7 +27,9 @@ type Instance struct {
 	Telemetry *telemetry2.Telemetry
 	DB        *database.DB
 
-	modules []appcore.Module
+	publisher *messaging.Publisher
+	relay     *outbox.Relay
+	modules   []appcore.Module
 }
 
 func New(cfg Config) (inst *Instance, err error) {
@@ -84,6 +89,27 @@ func New(cfg Config) (inst *Instance, err error) {
 		return nil, fmt.Errorf("catalog api client: %w", err)
 	}
 
+	// It connects on first use, so the service works while RabbitMQ is down.
+	publisher, err := messaging.NewPublisher(messaging.Config{
+		URL:            cfg.RabbitMQURL,
+		Name:           serviceName,
+		MeterProvider:  mp,
+		TracerProvider: tp,
+	})
+	if err != nil {
+		return nil, err
+	}
+	relay, err := outbox.NewRelay(outbox.RelayConfig{
+		DB:            db,
+		Schema:        order.Schema,
+		Publisher:     publisher,
+		Log:           log,
+		MeterProvider: mp,
+	})
+	if err != nil {
+		return nil, err
+	}
+
 	modules := buildModules(buildModulesDeps{log, clk, db, catalogAPI, cfg.OrderExpiryTTL, cfg.Stripe})
 
 	for _, m := range modules {
@@ -103,11 +129,14 @@ func New(cfg Config) (inst *Instance, err error) {
 		Telemetry: tel,
 		DB:        db,
 
-		modules: modules,
+		publisher: publisher,
+		relay:     relay,
+		modules:   modules,
 	}, nil
 }
 
 func (i *Instance) Shutdown(ctx context.Context) error {
+	i.publisher.Close()
 	i.DB.Close()
 	return i.Telemetry.Shutdown(ctx)
 }
